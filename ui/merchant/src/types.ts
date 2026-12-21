@@ -40,6 +40,14 @@ export type Category = {
   photos?: MediaItem[]
 }
 
+export type Warehouse = {
+  id: number
+  store_id: number
+  name: string
+  address: string
+  logo?: MediaItem | null
+}
+
 export type Product = {
   id: number
   store_id: number
@@ -53,6 +61,19 @@ export type Product = {
   category_ids?: number[]
 }
 
+export type ProductStock = {
+  id: number
+  product_id: number
+  warehouse_id: number
+  warehouse?: Warehouse | null
+  color?: string | null
+  size?: string | null
+  price: string | number
+  quantity: number
+  sold: number
+  left: number
+}
+
 export type MerchantUser = {
   id: number
   merchant_id?: number
@@ -61,4 +82,12 @@ export type MerchantUser = {
   phone?: string | null
   status?: string
   merchant?: Merchant | null
+}
+
+export type SiteContent = Record<string, unknown>
+
+export type MerchantSite = {
+  merchant_id: number
+  host_promo?: string | null
+  content: SiteContent
 }

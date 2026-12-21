@@ -82,9 +82,15 @@ class ProductController extends Controller
         return ProductResource::make($product->refresh()->load(['categories', 'mainMedia', 'media']));
     }
 
-    public function destroy(Store $store, Product $product): Response
+    public function destroy(Store $store, Product $product): JsonResponse|Response
     {
         MerchantStore::authorizeOwned($store, $product);
+
+        if ($product->stocks()->exists()) {
+            return response()->json([
+                'message' => 'Product has stock records and cannot be deleted.',
+            ], 422);
+        }
 
         $product->clearMediaCollection('photos');
         $product->delete();

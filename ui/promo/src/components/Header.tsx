@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-
-const homeLinks = [
-  { href: '/#about', label: 'Про нас' },
-  { href: '/#catalog', label: 'Асортимент' },
-  { href: '/#order', label: 'Як замовити' },
-  { href: '/#delivery', label: 'Доставка' },
-  { href: '/#contacts', label: 'Контакти' },
-]
+import { telHref, useSiteContent } from '../content/SiteContentContext'
 
 export function Header() {
+  const content = useSiteContent()
   const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const isHome = location.pathname === '/'
+  const homeLinks = [
+    { href: '/#about', label: content.nav.about },
+    { href: '/#catalog', label: content.nav.catalog },
+    { href: '/#order', label: content.nav.order },
+    { href: '/#delivery', label: content.nav.delivery },
+    { href: '/#contacts', label: content.nav.contacts },
+  ]
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -48,20 +49,20 @@ export function Header() {
       id="header"
     >
       <div className="container header__inner">
-        <Link to="/" className="logo" aria-label="Будинок Тканини — на початок">
+        <Link to="/" className="logo" aria-label={content.brand.logo_aria}>
           <span className="logo__mark" aria-hidden="true">
-            Б
+            {content.brand.mark}
           </span>
           <span className="logo__text">
-            <span className="logo__name">Будинок Тканини</span>
-            <span className="logo__sub">тканини · фурнітура</span>
+            <span className="logo__name">{content.brand.name}</span>
+            <span className="logo__sub">{content.brand.subtitle}</span>
           </span>
         </Link>
 
         <nav
           className={`nav${menuOpen ? ' is-open' : ''}`}
           id="nav"
-          aria-label="Головна навігація"
+          aria-label={content.nav.main_aria}
           onClick={(event) => {
             if ((event.target as HTMLElement).closest('a')) setMenuOpen(false)
           }}
@@ -71,19 +72,19 @@ export function Header() {
               {link.label}
             </a>
           ))}
-          <a href="tel:+380505989670" className="nav__phone">
-            050 598 96 70
+          <a href={telHref(content.phone.tel)} className="nav__phone">
+            {content.phone.display}
           </a>
         </nav>
 
-        <a href="tel:+380505989670" className="header__phone">
-          050 598 96 70
+        <a href={telHref(content.phone.tel)} className="header__phone">
+          {content.phone.display}
         </a>
 
         <button
           className="burger"
           id="burger"
-          aria-label={menuOpen ? 'Закрити меню' : 'Відкрити меню'}
+          aria-label={menuOpen ? content.nav.menu_close : content.nav.menu_open}
           aria-expanded={menuOpen}
           aria-controls="nav"
           onClick={() => setMenuOpen((open) => !open)}

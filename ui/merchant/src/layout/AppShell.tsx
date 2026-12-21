@@ -342,7 +342,13 @@ export default function AppShell() {
   useEffect(() => {
     if (previousStoreId.current && storeId && previousStoreId.current !== storeId) {
       if (pathname.includes('/edit/') || pathname.endsWith('/add')) {
-        navigate(pathname.startsWith('/products') ? '/products' : '/categories')
+        navigate(
+          pathname.startsWith('/products')
+            ? '/products'
+            : pathname.startsWith('/warehouses')
+              ? '/warehouses'
+              : '/categories',
+        )
       }
     }
     previousStoreId.current = storeId

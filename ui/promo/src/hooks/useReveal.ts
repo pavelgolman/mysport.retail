@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
-export function useReveal() {
+export function useReveal(contentKey = '') {
   const location = useLocation()
 
   useEffect(() => {
@@ -33,5 +33,5 @@ export function useReveal() {
     })
 
     return () => observer.disconnect()
-  }, [location.pathname])
+  }, [location.pathname, contentKey])
 }

@@ -10,7 +10,7 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 
 Таблица `merchants`: `id`, `key`, `name`. Это арендатор, не аккаунт.
 
-У каждого мерчанта есть `merchant_settings`: `host_promo`, `host_shop`.
+У каждого мерчанта есть `merchant_settings`: `host_promo`, `host_shop`. Контент промо-сайта хранится отдельно в `merchant_sites` (`merchant_id`, `content` JSON).
 
 Все сущности кроме `admins` привязаны к мерчанту через `merchant_id`:
 
@@ -46,7 +46,21 @@ php artisan merchants delete 1
 
 Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`. Логотипы мерчантов и магазинов: `POST/DELETE /api/admin/merchants/{merchant}/logo` и `/api/admin/stores/{store}/logo`, файлы в `HETZNER_BUCKET_PUBLIC`.
 
-Кабинет мерчанта (JWT `merchant`): `/api/merchant/stores`, вложенные `/api/merchant/stores/{store}/categories` и `/api/merchant/stores/{store}/products`. Фото категорий и товаров пишутся в `HETZNER_BUCKET_PUBLIC` через media library (`photos`, диск `s3-public`). `HETZNER_BUCKET_PRIVATE` / диск `s3-private` зарезервирован для внутренних файлов. `main_media_id` выбирается из уже загруженных фото.
+Кабинет мерчанта (JWT `merchant`): `/api/merchant/stores`, `/api/merchant/site` (тексты промо-сайта), вложенные `/api/merchant/stores/{store}/categories`, `/products` и `/warehouses` (`name`, `address`, logo в `HETZNER_BUCKET_PUBLIC`). Остатки товара: `/api/merchant/stores/{store}/products/{product}/stocks` (`warehouse_id`, `color`, `size`, `price`, `quantity`, `sold`; `left` = `quantity - sold`). Фото категорий и товаров пишутся в `HETZNER_BUCKET_PUBLIC` через media library (`photos`, диск `s3-public`). `HETZNER_BUCKET_PRIVATE` / диск `s3-private` зарезервирован для внутренних файлов. `main_media_id` выбирается из уже загруженных фото.
+
+Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Мерчант определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `merchant_settings.host_promo`.
+
+Импорт дерева категорий и фото с Prom.ua:
+
+```bash
+php artisan prom:import-categories domtkani --store=shop.retail.mysport.global
+```
+
+Импорт товаров, фото, склада `Склад` и поступления остатка 100:
+
+```bash
+php artisan prom:import-products domtkani --store=shop.retail.mysport.global
+```
 
 ## Auth
 

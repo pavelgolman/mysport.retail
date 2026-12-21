@@ -1,6 +1,6 @@
 # MySport Retail
 
 - `api/` — Laravel REST API (JWT, SQLite → PostgreSQL)
-- `ui/promo/` — React + Vite копія промо «Будинок Тканини» (українська мова й тексти з domtkani)
+- `ui/promo/` — React + Vite промо-сайт: тексти вантажаться з API за хостом `Referer` / `host_promo`
 - `ui/admin/` — адмінка платформи: логін адміна, CRUD мерчантів (settings `host_promo` / `host_shop`), магазинів і merchant users
-- `ui/merchant/` — кабінет мерчанта: логін merchant user, вибір магазину, CRUD категорій і товарів
+- `ui/merchant/` — кабінет мерчанта: логін merchant user, вибір магазину, CRUD категорій, товарів, складів і розділ «Сайт»

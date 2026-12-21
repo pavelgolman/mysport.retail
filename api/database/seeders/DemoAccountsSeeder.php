@@ -10,9 +10,12 @@ use App\Models\Client;
 use App\Models\Manager;
 use App\Models\Merchant;
 use App\Models\MerchantSettings;
+use App\Models\MerchantSite;
 use App\Models\MerchantUser;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\Warehouse;
+use App\Support\PromoSiteContent;
 use Illuminate\Database\Seeder;
 
 class DemoAccountsSeeder extends Seeder
@@ -42,6 +45,11 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
+        MerchantSite::query()->updateOrCreate(
+            ['merchant_id' => $merchant->id],
+            ['content' => PromoSiteContent::defaults()],
+        );
+
         $store = Store::query()->updateOrCreate(
             ['domain' => 'demo.mysport.local'],
             [
@@ -55,6 +63,16 @@ class DemoAccountsSeeder extends Seeder
             [
                 'merchant_id' => $merchant->id,
                 'name' => 'Demo Outlet',
+            ],
+        );
+
+        Warehouse::query()->updateOrCreate(
+            [
+                'store_id' => $store->id,
+                'name' => 'Demo Warehouse',
+            ],
+            [
+                'address' => 'Kyiv, Demo street 1',
             ],
         );
 

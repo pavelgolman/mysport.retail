@@ -60,7 +60,7 @@ class StoreController extends Controller
 
     public function destroy(Store $store): JsonResponse|Response
     {
-        if ($store->categories()->exists() || $store->products()->exists()) {
+        if ($store->categories()->exists() || $store->products()->exists() || $store->warehouses()->exists()) {
             return response()->json([
                 'message' => 'Store has related records and cannot be deleted.',
             ], 422);

@@ -1,5 +1,10 @@
+import { SiteContentProvider } from './content/SiteContentContext'
 import { AppRouter } from './router'
 
 export default function App() {
-  return <AppRouter />
+  return (
+    <SiteContentProvider>
+      <AppRouter />
+    </SiteContentProvider>
+  )
 }

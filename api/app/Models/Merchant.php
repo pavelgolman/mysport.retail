@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLogo;
+use App\Support\PromoSiteContent;
 use Database\Factories\MerchantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,12 +28,20 @@ class Merchant extends Model implements HasMedia
     {
         static::created(function (Merchant $merchant): void {
             $merchant->settings()->firstOrCreate([]);
+            $merchant->site()->firstOrCreate([], [
+                'content' => PromoSiteContent::defaults(),
+            ]);
         });
     }
 
     public function settings(): HasOne
     {
         return $this->hasOne(MerchantSettings::class);
+    }
+
+    public function site(): HasOne
+    {
+        return $this->hasOne(MerchantSite::class);
     }
 
     public function merchantUsers(): HasMany

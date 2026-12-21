@@ -17,6 +17,7 @@ import { PageContainer, Surface } from '../../components/ui/Surface.tsx'
 import { useT } from '../../i18n/index.ts'
 import { errorText } from '../../lib/http.ts'
 import { useGetCategoriesQuery } from '../categories/api.ts'
+import { useGetWarehousesQuery } from '../warehouses/api.ts'
 import { useStore } from '../../store/StoreContext.tsx'
 import type { Category, MediaItem } from '../../types.ts'
 import {
@@ -26,6 +27,7 @@ import {
   useUpdateProductMutation,
   useUploadProductPhotoMutation,
 } from './api.ts'
+import ProductStocksEditor from './ProductStocksEditor.tsx'
 
 export default function ProductEditPage() {
   const { t } = useT()
@@ -40,6 +42,7 @@ export default function ProductEditPage() {
     { skip: !storeId || !id },
   )
   const { data: categoryList } = useGetCategoriesQuery({ storeId: storeId!, limit: 100 }, { skip: !storeId })
+  const { data: warehouseList } = useGetWarehousesQuery({ storeId: storeId!, limit: 100 }, { skip: !storeId })
   const [createProduct] = useCreateProductMutation()
   const [updateProduct] = useUpdateProductMutation()
   const [uploadPhoto] = useUploadProductPhotoMutation()
@@ -184,6 +187,19 @@ export default function ProductEditPage() {
             </Stack>
           )}
         </Surface>
+        {isEdit && storeId && id ? (
+          <Surface sx={{ p: { xs: 2, sm: 3 } }}>
+            <ProductStocksEditor
+              storeId={storeId}
+              productId={Number(id)}
+              warehouses={warehouseList?.data ?? []}
+            />
+          </Surface>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {t('merchant.products.stocks_after_save')}
+          </Typography>
+        )}
       </Stack>
     </PageContainer>
   )

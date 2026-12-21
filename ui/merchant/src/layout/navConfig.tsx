@@ -1,5 +1,7 @@
 import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded'
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded'
+import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded'
+import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../i18n/index.ts'
 
@@ -39,6 +41,20 @@ export function buildNavItems(t: TFunction): NavItem[] {
       icon: <Inventory2RoundedIcon />,
       to: '/products',
       match: starts('/products'),
+    },
+    {
+      key: 'warehouses',
+      label: t('merchant.nav.warehouses'),
+      icon: <WarehouseRoundedIcon />,
+      to: '/warehouses',
+      match: starts('/warehouses'),
+    },
+    {
+      key: 'site',
+      label: t('merchant.nav.site'),
+      icon: <LanguageRoundedIcon />,
+      to: '/site',
+      match: starts('/site'),
     },
   ]
 }

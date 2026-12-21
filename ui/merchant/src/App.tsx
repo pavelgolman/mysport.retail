@@ -9,6 +9,9 @@ const CategoriesPage = lazy(() => import('./pages/categories/CategoriesPage.tsx'
 const CategoryEditPage = lazy(() => import('./pages/categories/CategoryEditPage.tsx'))
 const ProductsPage = lazy(() => import('./pages/products/ProductsPage.tsx'))
 const ProductEditPage = lazy(() => import('./pages/products/ProductEditPage.tsx'))
+const WarehousesPage = lazy(() => import('./pages/warehouses/WarehousesPage.tsx'))
+const WarehouseEditPage = lazy(() => import('./pages/warehouses/WarehouseEditPage.tsx'))
+const SitePage = lazy(() => import('./pages/site/SitePage.tsx'))
 
 function PageLoader() {
   return (
@@ -34,6 +37,10 @@ export default function App() {
           <Route path="products" element={page(<ProductsPage />)} />
           <Route path="products/add" element={page(<ProductEditPage />)} />
           <Route path="products/edit/:id" element={page(<ProductEditPage />)} />
+          <Route path="warehouses" element={page(<WarehousesPage />)} />
+          <Route path="warehouses/add" element={page(<WarehouseEditPage />)} />
+          <Route path="warehouses/edit/:id" element={page(<WarehouseEditPage />)} />
+          <Route path="site" element={page(<SitePage />)} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

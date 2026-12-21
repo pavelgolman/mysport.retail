@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['store_id', 'name', 'parent_id', 'main_media_id'])]
+#[Fillable(['store_id', 'name', 'parent_id', 'main_media_id', 'external_id'])]
 class Category extends Model implements HasMedia
 {
     /** @use HasFactory<CategoryFactory> */

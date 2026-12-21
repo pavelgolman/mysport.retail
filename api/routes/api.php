@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\Promo\SiteController as PromoSiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
+Route::get('/promo/site', PromoSiteController::class);
 
 Route::get('/', function () {
     return response()->json([

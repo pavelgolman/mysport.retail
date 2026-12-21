@@ -6,7 +6,11 @@ use App\Http\Controllers\Api\Merchant\CategoryPhotoController;
 use App\Http\Controllers\Api\Merchant\DashboardController;
 use App\Http\Controllers\Api\Merchant\ProductController;
 use App\Http\Controllers\Api\Merchant\ProductPhotoController;
+use App\Http\Controllers\Api\Merchant\ProductStockController;
+use App\Http\Controllers\Api\Merchant\SiteController;
 use App\Http\Controllers\Api\Merchant\StoreController;
+use App\Http\Controllers\Api\Merchant\WarehouseController;
+use App\Http\Controllers\Api\Merchant\WarehouseLogoController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -18,6 +22,8 @@ Route::middleware(['auth:merchant', 'active'])->group(function (): void {
     Route::get('dashboard', DashboardController::class);
 
     Route::get('stores', [StoreController::class, 'index']);
+    Route::get('site', [SiteController::class, 'show']);
+    Route::put('site', [SiteController::class, 'update']);
 
     Route::apiResource('stores.categories', CategoryController::class)->scoped();
     Route::post('stores/{store}/categories/{category}/photos', [CategoryPhotoController::class, 'store']);
@@ -26,4 +32,9 @@ Route::middleware(['auth:merchant', 'active'])->group(function (): void {
     Route::apiResource('stores.products', ProductController::class)->scoped();
     Route::post('stores/{store}/products/{product}/photos', [ProductPhotoController::class, 'store']);
     Route::delete('stores/{store}/products/{product}/photos/{photo}', [ProductPhotoController::class, 'destroy']);
+    Route::apiResource('stores.products.stocks', ProductStockController::class)->scoped();
+
+    Route::apiResource('stores.warehouses', WarehouseController::class)->scoped();
+    Route::post('stores/{store}/warehouses/{warehouse}/logo', [WarehouseLogoController::class, 'store']);
+    Route::delete('stores/{store}/warehouses/{warehouse}/logo', [WarehouseLogoController::class, 'destroy']);
 });
