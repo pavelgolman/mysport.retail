@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\ResolveShop;
+use App\Http\Middleware\ResolveShopCustomer;
 use App\Http\Middleware\UseAuthArea;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -30,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'area' => UseAuthArea::class,
             'active' => EnsureAccountIsActive::class,
+            'shop' => ResolveShop::class,
+            'shop.customer' => ResolveShopCustomer::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => null);

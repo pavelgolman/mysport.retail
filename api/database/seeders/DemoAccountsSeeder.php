@@ -42,6 +42,7 @@ class DemoAccountsSeeder extends Seeder
             [
                 'host_promo' => 'promo.mysport.local',
                 'host_shop' => 'demo.mysport.local',
+                'currency' => 'UAH',
             ],
         );
 

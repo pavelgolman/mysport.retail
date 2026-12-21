@@ -96,6 +96,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Shop customer JWT time to live
+    |--------------------------------------------------------------------------
+    |
+    | Guest and registered shop customers keep a long-lived JWT so the cart
+    | survives across visits. Value is in minutes. Defaults to 365 days.
+    |
+    */
+    'customer_ttl' => (int) env('JWT_CUSTOMER_TTL', 525600),
+
+    /*
+    |--------------------------------------------------------------------------
     | Refresh time to live
     |--------------------------------------------------------------------------
     |

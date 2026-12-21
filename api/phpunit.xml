@@ -33,6 +33,7 @@
         <env name="MEDIA_DISK_PUBLIC" value="s3-public"/>
         <env name="MEDIA_DISK_PRIVATE" value="s3-private"/>
         <env name="JWT_SECRET" value="testing-jwt-secret-testing-jwt-secret-32"/>
+        <env name="JWT_CUSTOMER_TTL" value="525600"/>
         <env name="JWT_BLACKLIST_ENABLED" value="true"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

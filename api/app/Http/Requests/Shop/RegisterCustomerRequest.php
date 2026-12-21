@@ -2,28 +2,35 @@
 
 namespace App\Http\Requests\Shop;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\ShopContext;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class RegisterCustomerRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
+        $merchantId = ShopContext::from($this)->merchant->id;
+
         return [
-            //
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('customers', 'email')->where('merchant_id', $merchantId),
+            ],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
 }

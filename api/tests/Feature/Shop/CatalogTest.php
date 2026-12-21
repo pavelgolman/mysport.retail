@@ -2,19 +2,118 @@
 
 namespace Tests\Feature\Shop;
 
+use App\Models\Category;
+use App\Models\Merchant;
+use App\Models\Product;
+use App\Models\ProductStock;
+use App\Models\Store;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
 {
-    /**
-     * A basic feature test example.
-     */
-    public function test_example(): void
-    {
-        $response = $this->get('/');
+    use RefreshDatabase;
 
-        $response->assertStatus(200);
+    public function test_returns_404_when_referer_is_missing(): void
+    {
+        $this->getJson('/api/shop')->assertNotFound();
+    }
+
+    public function test_returns_shop_bootstrap_with_merchant_currency(): void
+    {
+        [$merchant, $store] = $this->shopStore('shop.domtkani.test');
+        $merchant->settings()->update(['currency' => 'UAH']);
+
+        $this->withHeaders(['Referer' => 'https://shop.domtkani.test/catalog'])
+            ->getJson('/api/shop')
+            ->assertOk()
+            ->assertJsonPath('currency', 'UAH')
+            ->assertJsonPath('locale', 'uk')
+            ->assertJsonPath('store.id', $store->id)
+            ->assertJsonPath('merchant.id', $merchant->id);
+    }
+
+    public function test_lists_only_active_products_of_the_resolved_store(): void
+    {
+        [, $store] = $this->shopStore('shop.one.test');
+        $visible = Product::factory()->create([
+            'store_id' => $store->id,
+            'name' => 'Лляна тканина',
+            'is_active' => true,
+        ]);
+        Product::factory()->inactive()->create([
+            'store_id' => $store->id,
+            'name' => 'Прихований товар',
+        ]);
+        $otherStore = Store::factory()->create();
+        Product::factory()->create([
+            'store_id' => $otherStore->id,
+            'name' => 'Чужий товар',
+        ]);
+
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        ProductStock::factory()->create([
+            'product_id' => $visible->id,
+            'warehouse_id' => $warehouse->id,
+            'price' => 120.5,
+            'quantity' => 8,
+            'sold' => 1,
+        ]);
+
+        $this->withHeaders(['Referer' => 'https://shop.one.test/'])
+            ->getJson('/api/shop/products')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.name', 'Лляна тканина')
+            ->assertJsonPath('data.0.price', '120.50')
+            ->assertJsonPath('data.0.in_stock', true)
+            ->assertJsonMissing(['Прихований товар'])
+            ->assertJsonMissing(['Чужий товар']);
+    }
+
+    public function test_filters_products_by_category_and_search(): void
+    {
+        [, $store] = $this->shopStore('shop.filter.test');
+        $linen = Category::factory()->create(['store_id' => $store->id, 'name' => 'Льон']);
+        $cotton = Category::factory()->create(['store_id' => $store->id, 'name' => 'Бавовна']);
+        $match = Product::factory()->create(['store_id' => $store->id, 'name' => 'Льон натуральний']);
+        $other = Product::factory()->create(['store_id' => $store->id, 'name' => 'Ситець']);
+        $match->categories()->sync([$linen->id]);
+        $other->categories()->sync([$cotton->id]);
+
+        $this->withHeaders(['Referer' => 'https://shop.filter.test/'])
+            ->getJson('/api/shop/products?'.http_build_query([
+                'category_id' => $linen->id,
+                'q' => 'Льон',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $match->id);
+    }
+
+    public function test_returns_404_for_product_from_another_store(): void
+    {
+        $this->shopStore('shop.show.test');
+        $foreign = Product::factory()->create();
+
+        $this->withHeaders(['Referer' => 'https://shop.show.test/'])
+            ->getJson('/api/shop/products/'.$foreign->id)
+            ->assertNotFound();
+    }
+
+    /**
+     * @return array{0: Merchant, 1: Store}
+     */
+    private function shopStore(string $host): array
+    {
+        $merchant = Merchant::factory()->create();
+        $merchant->settings()->update(['host_shop' => $host]);
+        $store = Store::factory()->create([
+            'merchant_id' => $merchant->id,
+            'domain' => $host,
+        ]);
+
+        return [$merchant, $store];
     }
 }

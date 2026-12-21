@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
 Route::get('/promo/site', PromoSiteController::class);
+Route::prefix('shop')->middleware(['shop', 'area:customer'])->group(base_path('routes/api/shop.php'));
 
 Route::get('/', function () {
     return response()->json([

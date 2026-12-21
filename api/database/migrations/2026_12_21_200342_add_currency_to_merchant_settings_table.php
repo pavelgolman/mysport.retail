@@ -7,22 +7,19 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Portable schema for SQLite now and PostgreSQL later.
      */
     public function up(): void
     {
         Schema::table('merchant_settings', function (Blueprint $table) {
-            //
+            $table->string('currency', 3)->default('UAH');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('merchant_settings', function (Blueprint $table) {
-            //
+            $table->dropColumn('currency');
         });
     }
 };

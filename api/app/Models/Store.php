@@ -43,6 +43,11 @@ class Store extends Model implements HasMedia
         return $this->hasMany(Warehouse::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function registerMediaCollections(): void
     {
         $this->registerLogoCollection();

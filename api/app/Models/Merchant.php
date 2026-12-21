@@ -54,6 +54,16 @@ class Merchant extends Model implements HasMedia
         return $this->hasMany(Client::class);
     }
 
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function managers(): HasMany
     {
         return $this->hasMany(Manager::class);
@@ -73,6 +83,8 @@ class Merchant extends Model implements HasMedia
     {
         return $this->merchantUsers()->exists()
             || $this->clients()->exists()
+            || $this->customers()->exists()
+            || $this->orders()->exists()
             || $this->managers()->exists()
             || $this->cashiers()->exists()
             || $this->stores()->exists();

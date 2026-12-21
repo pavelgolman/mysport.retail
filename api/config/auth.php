@@ -3,6 +3,7 @@
 use App\Models\Admin;
 use App\Models\Cashier;
 use App\Models\Client;
+use App\Models\Customer;
 use App\Models\Manager;
 use App\Models\MerchantUser;
 
@@ -34,6 +35,10 @@ return [
             'driver' => 'jwt',
             'provider' => 'cashiers',
         ],
+        'customer' => [
+            'driver' => 'jwt',
+            'provider' => 'customers',
+        ],
     ],
 
     'providers' => [
@@ -56,6 +61,10 @@ return [
         'cashiers' => [
             'driver' => 'eloquent',
             'model' => Cashier::class,
+        ],
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => Customer::class,
         ],
     ],
 
