@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\MerchantController;
+use App\Http\Controllers\Api\Admin\MerchantLogoController;
 use App\Http\Controllers\Api\Admin\MerchantUserController;
 use App\Http\Controllers\Api\Admin\StoreController;
+use App\Http\Controllers\Api\Admin\StoreLogoController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,10 @@ Route::middleware(['auth:admin', 'active'])->group(function (): void {
     Route::get('dashboard', DashboardController::class);
 
     Route::apiResource('merchants', MerchantController::class);
+    Route::post('merchants/{merchant}/logo', [MerchantLogoController::class, 'store']);
+    Route::delete('merchants/{merchant}/logo', [MerchantLogoController::class, 'destroy']);
     Route::apiResource('stores', StoreController::class);
+    Route::post('stores/{store}/logo', [StoreLogoController::class, 'store']);
+    Route::delete('stores/{store}/logo', [StoreLogoController::class, 'destroy']);
     Route::apiResource('merchant-users', MerchantUserController::class);
 });

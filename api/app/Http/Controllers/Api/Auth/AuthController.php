@@ -125,7 +125,7 @@ class AuthController extends Controller
     private function loadRelations(Account $account): Account
     {
         if (method_exists($account, 'merchant')) {
-            $account->loadMissing('merchant');
+            $account->loadMissing('merchant.media');
         }
 
         return $account;

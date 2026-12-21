@@ -17,7 +17,7 @@ class MerchantController extends Controller
     public function index(Request $request): JsonResponse
     {
         $merchants = Merchant::query()
-            ->with('settings')
+            ->with(['settings', 'media'])
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $q = '%'.$request->string('q')->trim().'%';
                 $query->where(function ($query) use ($q): void {
@@ -43,7 +43,7 @@ class MerchantController extends Controller
             $merchant = Merchant::query()->create($request->safe()->only(['key', 'name']));
             $merchant->settings()->update($request->safe()->input('settings', []));
 
-            return $merchant->load('settings');
+            return $merchant->load(['settings', 'media']);
         });
 
         return MerchantResource::make($merchant)
@@ -53,7 +53,7 @@ class MerchantController extends Controller
 
     public function show(Merchant $merchant): MerchantResource
     {
-        return MerchantResource::make($merchant->load('settings'));
+        return MerchantResource::make($merchant->load(['settings', 'media']));
     }
 
     public function update(UpdateMerchantRequest $request, Merchant $merchant): MerchantResource
@@ -66,7 +66,7 @@ class MerchantController extends Controller
             }
         });
 
-        return MerchantResource::make($merchant->refresh()->load('settings'));
+        return MerchantResource::make($merchant->refresh()->load(['settings', 'media']));
     }
 
     public function destroy(Merchant $merchant): JsonResponse|Response
@@ -77,6 +77,7 @@ class MerchantController extends Controller
             ], 422);
         }
 
+        $merchant->clearMediaCollection('logo');
         $merchant->delete();
 
         return response()->noContent();

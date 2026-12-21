@@ -2,6 +2,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import StoreRoundedIcon from '@mui/icons-material/StoreRounded'
 import {
+  Avatar,
   Box,
   Button,
   CircularProgress,
@@ -144,6 +145,7 @@ export default function StoresPage() {
                 <Table size="small">
                   <TableHead>
                     <TableRow>
+                      <TableCell sx={{ width: 64 }} />
                       <TableCell>{t('admin.stores.name')}</TableCell>
                       <TableCell>{t('admin.stores.domain')}</TableCell>
                       <TableCell>{t('admin.stores.merchant')}</TableCell>
@@ -153,6 +155,11 @@ export default function StoresPage() {
                   <TableBody>
                     {rows.map((row) => (
                       <TableRow key={row.id} hover>
+                        <TableCell>
+                          <Avatar src={row.logo?.url} variant="rounded" sx={{ width: 40, height: 40 }}>
+                            {row.name.slice(0, 1)}
+                          </Avatar>
+                        </TableCell>
                         <TableCell>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
                             {row.name}

@@ -33,7 +33,7 @@ return [
      * The disk on which to store added files and derived images by default. Choose
      * one or more of the disks you've configured in config/filesystems.php.
      */
-    'disk_name' => env('MEDIA_DISK', 's3'),
+    'disk_name' => env('MEDIA_DISK_PUBLIC', 's3-public'),
 
     /*
      * The disk on which to store conversions (thumbnails, etc.) and responsive images

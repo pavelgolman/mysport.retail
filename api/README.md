@@ -44,7 +44,9 @@ php artisan merchants delete 1
 | `/api/manager` | `managers` | `Manager` | `routes/api/manager.php` |
 | `/api/cashier` | `cashiers` | `Cashier` | `routes/api/cashier.php` |
 
-Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`.
+Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`. Логотипы мерчантов и магазинов: `POST/DELETE /api/admin/merchants/{merchant}/logo` и `/api/admin/stores/{store}/logo`, файлы в `HETZNER_BUCKET_PUBLIC`.
+
+Кабинет мерчанта (JWT `merchant`): `/api/merchant/stores`, вложенные `/api/merchant/stores/{store}/categories` и `/api/merchant/stores/{store}/products`. Фото категорий и товаров пишутся в `HETZNER_BUCKET_PUBLIC` через media library (`photos`, диск `s3-public`). `HETZNER_BUCKET_PRIVATE` / диск `s3-private` зарезервирован для внутренних файлов. `main_media_id` выбирается из уже загруженных фото.
 
 ## Auth
 

@@ -29,6 +29,18 @@ export const storesApi = adminApi.injectEndpoints({
       query: (id) => ({ url: `/stores/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Stores'],
     }),
+    uploadStoreLogo: build.mutation<Store, { id: number; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData()
+        body.append('logo', file)
+        return { url: `/stores/${id}/logo`, method: 'POST', body }
+      },
+      invalidatesTags: ['Stores'],
+    }),
+    deleteStoreLogo: build.mutation<Store, number>({
+      query: (id) => ({ url: `/stores/${id}/logo`, method: 'DELETE' }),
+      invalidatesTags: ['Stores'],
+    }),
   }),
 })
 
@@ -38,4 +50,6 @@ export const {
   useCreateStoreMutation,
   useUpdateStoreMutation,
   useDeleteStoreMutation,
+  useUploadStoreLogoMutation,
+  useDeleteStoreLogoMutation,
 } = storesApi

@@ -1,0 +1,42 @@
+import { Box, CircularProgress } from '@mui/material'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import RequireAuth from './auth/RequireAuth.tsx'
+import AppShell from './layout/AppShell.tsx'
+
+const LoginPage = lazy(() => import('./pages/LoginPage.tsx'))
+const CategoriesPage = lazy(() => import('./pages/categories/CategoriesPage.tsx'))
+const CategoryEditPage = lazy(() => import('./pages/categories/CategoryEditPage.tsx'))
+const ProductsPage = lazy(() => import('./pages/products/ProductsPage.tsx'))
+const ProductEditPage = lazy(() => import('./pages/products/ProductEditPage.tsx'))
+
+function PageLoader() {
+  return (
+    <Box sx={{ minHeight: '60dvh', display: 'grid', placeItems: 'center' }}>
+      <CircularProgress size={32} />
+    </Box>
+  )
+}
+
+const page = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={page(<LoginPage />)} />
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route index element={<Navigate to="/categories" replace />} />
+          <Route path="categories" element={page(<CategoriesPage />)} />
+          <Route path="categories/add" element={page(<CategoryEditPage />)} />
+          <Route path="categories/edit/:id" element={page(<CategoryEditPage />)} />
+          <Route path="products" element={page(<ProductsPage />)} />
+          <Route path="products/add" element={page(<ProductEditPage />)} />
+          <Route path="products/edit/:id" element={page(<ProductEditPage />)} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

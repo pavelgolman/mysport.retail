@@ -2,11 +2,18 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
 import { Button, CircularProgress, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import LogoField from '../../components/LogoField.tsx'
 import { useFeedback } from '../../components/ui/Feedback.tsx'
 import { PageContainer, Surface } from '../../components/ui/Surface.tsx'
 import { useT } from '../../i18n/index.ts'
 import { errorText } from '../../lib/http.ts'
-import { useCreateMerchantMutation, useGetMerchantQuery, useUpdateMerchantMutation } from './api.ts'
+import {
+  useCreateMerchantMutation,
+  useDeleteMerchantLogoMutation,
+  useGetMerchantQuery,
+  useUpdateMerchantMutation,
+  useUploadMerchantLogoMutation,
+} from './api.ts'
 
 export default function MerchantEditPage() {
   const { t } = useT()
@@ -18,6 +25,8 @@ export default function MerchantEditPage() {
   const { data: merchant = null, isFetching: loading, error } = useGetMerchantQuery(id!, { skip: !id })
   const [createMerchant] = useCreateMerchantMutation()
   const [updateMerchant] = useUpdateMerchantMutation()
+  const [uploadLogo] = useUploadMerchantLogoMutation()
+  const [deleteLogo] = useDeleteMerchantLogoMutation()
 
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
@@ -96,6 +105,29 @@ export default function MerchantEditPage() {
               <Button variant="contained" onClick={() => void submit()} disabled={saving || !key.trim() || !name.trim()}>
                 {saving ? <CircularProgress size={22} color="inherit" /> : t('admin.actions.save')}
               </Button>
+              {isEdit ? (
+                <LogoField
+                  logo={merchant?.logo}
+                  onUpload={async (file) => {
+                    try {
+                      await uploadLogo({ id: Number(id), file }).unwrap()
+                    } catch (err) {
+                      toast(errorText(err, t('app.common.error')), 'error')
+                    }
+                  }}
+                  onDelete={async () => {
+                    try {
+                      await deleteLogo(Number(id)).unwrap()
+                    } catch (err) {
+                      toast(errorText(err, t('app.common.error')), 'error')
+                    }
+                  }}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {t('admin.logo.after_save')}
+                </Typography>
+              )}
             </Stack>
           )}
         </Surface>

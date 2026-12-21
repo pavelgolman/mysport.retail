@@ -2,18 +2,24 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLogo;
 use Database\Factories\MerchantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[Fillable(['key', 'name'])]
-class Merchant extends Model
+class Merchant extends Model implements HasMedia
 {
     /** @use HasFactory<MerchantFactory> */
     use HasFactory;
+
+    use HasLogo;
+    use InteractsWithMedia;
 
     public $timestamps = false;
 
@@ -61,5 +67,10 @@ class Merchant extends Model
             || $this->managers()->exists()
             || $this->cashiers()->exists()
             || $this->stores()->exists();
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerLogoCollection();
     }
 }

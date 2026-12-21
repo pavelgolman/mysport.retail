@@ -54,7 +54,7 @@ class CategoryTest extends TestCase
 
     public function test_category_stores_multiple_photos_on_s3(): void
     {
-        Storage::fake('s3');
+        Storage::fake('s3-public');
 
         $category = Category::factory()->create();
 
@@ -66,16 +66,16 @@ class CategoryTest extends TestCase
         $photos = $category->getMedia('photos');
 
         $this->assertCount(2, $photos);
-        $this->assertSame(['s3', 's3'], $photos->pluck('disk')->all());
+        $this->assertSame(['s3-public', 's3-public'], $photos->pluck('disk')->all());
 
         foreach ($photos as $photo) {
-            Storage::disk('s3')->assertExists($photo->getPathRelativeToRoot());
+            Storage::disk('s3-public')->assertExists($photo->getPathRelativeToRoot());
         }
     }
 
     public function test_category_rejects_non_image_photo(): void
     {
-        Storage::fake('s3');
+        Storage::fake('s3-public');
 
         $category = Category::factory()->create();
 

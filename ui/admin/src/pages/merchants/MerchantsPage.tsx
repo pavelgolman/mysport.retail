@@ -2,6 +2,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import StorefrontRoundedIcon from '@mui/icons-material/StorefrontRounded'
 import {
+  Avatar,
   Box,
   Button,
   CircularProgress,
@@ -130,6 +131,7 @@ export default function MerchantsPage() {
                 <Table size="small">
                   <TableHead>
                     <TableRow>
+                      <TableCell sx={{ width: 64 }} />
                       <TableCell>{t('admin.merchants.key')}</TableCell>
                       <TableCell>{t('admin.merchants.name')}</TableCell>
                       <TableCell>{t('admin.merchants.host_promo')}</TableCell>
@@ -140,6 +142,11 @@ export default function MerchantsPage() {
                   <TableBody>
                     {rows.map((row) => (
                       <TableRow key={row.id} hover>
+                        <TableCell>
+                          <Avatar src={row.logo?.url} variant="rounded" sx={{ width: 40, height: 40 }}>
+                            {row.name.slice(0, 1)}
+                          </Avatar>
+                        </TableCell>
                         <TableCell>{row.key}</TableCell>
                         <TableCell>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>

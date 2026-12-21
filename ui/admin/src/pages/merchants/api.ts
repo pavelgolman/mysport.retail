@@ -32,6 +32,18 @@ export const merchantsApi = adminApi.injectEndpoints({
       query: (id) => ({ url: `/merchants/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Merchants'],
     }),
+    uploadMerchantLogo: build.mutation<Merchant, { id: number; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData()
+        body.append('logo', file)
+        return { url: `/merchants/${id}/logo`, method: 'POST', body }
+      },
+      invalidatesTags: ['Merchants'],
+    }),
+    deleteMerchantLogo: build.mutation<Merchant, number>({
+      query: (id) => ({ url: `/merchants/${id}/logo`, method: 'DELETE' }),
+      invalidatesTags: ['Merchants'],
+    }),
   }),
 })
 
@@ -41,4 +53,6 @@ export const {
   useCreateMerchantMutation,
   useUpdateMerchantMutation,
   useDeleteMerchantMutation,
+  useUploadMerchantLogoMutation,
+  useDeleteMerchantLogoMutation,
 } = merchantsApi

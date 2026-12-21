@@ -2,21 +2,24 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPhotos;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['store_id', 'name', 'parent_id'])]
+#[Fillable(['store_id', 'name', 'parent_id', 'main_media_id'])]
 class Category extends Model implements HasMedia
 {
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
 
+    use HasPhotos;
     use InteractsWithMedia;
 
     public $timestamps = false;
@@ -36,15 +39,13 @@ class Category extends Model implements HasMedia
         return $this->hasMany(self::class, 'parent_id');
     }
 
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class);
+    }
+
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photos')
-            ->useDisk('s3')
-            ->acceptsMimeTypes([
-                'image/jpeg',
-                'image/png',
-                'image/webp',
-                'image/gif',
-            ]);
+        $this->registerPhotoCollections();
     }
 }

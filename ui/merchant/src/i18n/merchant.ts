@@ -1,0 +1,82 @@
+const ua = {
+  merchant: {
+    brand: 'Retail Merchant',
+    nav: {
+      categories: 'Категорії',
+      products: 'Товари',
+    },
+    store: {
+      label: 'Магазин',
+      empty: 'Магазинів ще немає',
+      required: 'Оберіть магазин',
+    },
+    categories: {
+      title: 'Категорії',
+      add: 'Додати категорію',
+      search: 'Пошук за назвою',
+      name: 'Назва',
+      parent: 'Батьківська категорія',
+      no_parent: 'Без батьківської',
+      empty: 'Категорій ще немає',
+      new: 'Нова категорія',
+      edit: 'Редагувати категорію',
+      confirm_delete: 'Видалити категорію {{name}}?',
+      photos_after_save: 'Фото можна додати після збереження категорії',
+    },
+    products: {
+      title: 'Товари',
+      add: 'Додати товар',
+      search: 'Пошук за назвою або описом',
+      name: 'Назва',
+      description: 'Опис',
+      categories: 'Категорії',
+      is_active: 'Активний',
+      empty: 'Товарів ще немає',
+      new: 'Новий товар',
+      edit: 'Редагувати товар',
+      confirm_delete: 'Видалити товар {{name}}?',
+      photos_after_save: 'Фото можна додати після збереження товару',
+      active: 'Активний',
+      inactive: 'Неактивний',
+    },
+    photos: {
+      title: 'Фото',
+      add: 'Додати фото',
+      empty: 'Фото ще немає',
+      set_main: 'Зробити головним',
+      delete: 'Видалити фото',
+      main_hint: 'Головне фото обирається серед уже завантажених.',
+      confirm_delete: 'Видалити це фото?',
+    },
+    actions: {
+      edit: 'Редагувати',
+      delete: 'Видалити',
+      back: 'Назад',
+      save: 'Зберегти',
+      cancel: 'Скасувати',
+      confirm: 'Підтвердити',
+    },
+  },
+  app: {
+    nav: {
+      expand: 'Показати назви',
+      collapse: 'Сховати назви',
+      theme_dark: 'Темна тема',
+      theme_light: 'Світла тема',
+      theme_dark_short: 'Темна',
+      theme_light_short: 'Світла',
+      account: 'Акаунт',
+    },
+    common: {
+      clear: 'Очистити',
+      error: 'Помилка',
+      saved: 'Збережено',
+    },
+  },
+  account_menu: {
+    logout: 'Вийти',
+    language: 'Мова',
+  },
+}
+
+export const merchantDictionaries = { ua }

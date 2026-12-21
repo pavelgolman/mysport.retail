@@ -6,6 +6,14 @@ export type Paginated<T> = {
   total: number
 }
 
+export type MediaItem = {
+  id: number
+  url: string
+  file_name: string
+  mime_type?: string | null
+  size?: number
+}
+
 export type MerchantSettings = {
   host_promo?: string | null
   host_shop?: string | null
@@ -16,6 +24,7 @@ export type Merchant = {
   key: string
   name: string
   settings?: MerchantSettings | null
+  logo?: MediaItem | null
 }
 
 export type Store = {
@@ -24,6 +33,7 @@ export type Store = {
   domain: string
   name: string
   merchant?: Merchant | null
+  logo?: MediaItem | null
 }
 
 export type MerchantUser = {

@@ -17,6 +17,10 @@ class MerchantResource extends JsonResource
             'key' => $this->key,
             'name' => $this->name,
             'settings' => MerchantSettingsResource::make($this->whenLoaded('settings')),
+            'logo' => $this->when(
+                $this->relationLoaded('media'),
+                fn () => ($media = $this->getFirstMedia('logo')) ? MediaResource::make($media) : null,
+            ),
         ];
     }
 }

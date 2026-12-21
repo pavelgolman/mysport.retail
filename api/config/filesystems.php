@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Media roles → disk names
+    |--------------------------------------------------------------------------
+    |
+    | Public: category and product photos (HETZNER_BUCKET_PUBLIC).
+    | Private: reserved for later internal files (HETZNER_BUCKET_PRIVATE).
+    |
+    */
+    'media' => [
+        'public' => env('MEDIA_DISK_PUBLIC', 's3-public'),
+        'private' => env('MEDIA_DISK_PRIVATE', 's3-private'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -47,15 +61,29 @@ return [
             'report' => false,
         ],
 
-        's3' => [
+        's3-private' => [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'key' => env('HETZNER_ACCESS_KEY_ID'),
+            'secret' => env('HETZNER_SECRET_ACCESS_KEY'),
+            'region' => env('HETZNER_DEFAULT_REGION'),
+            'bucket' => env('HETZNER_BUCKET_PRIVATE'),
+            'url' => env('HETZNER_URL_PRIVATE'),
+            'endpoint' => env('HETZNER_ENDPOINT'),
+            'use_path_style_endpoint' => env('HETZNER_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        's3-public' => [
+            'driver' => 's3',
+            'key' => env('HETZNER_ACCESS_KEY_ID'),
+            'secret' => env('HETZNER_SECRET_ACCESS_KEY'),
+            'region' => env('HETZNER_DEFAULT_REGION'),
+            'bucket' => env('HETZNER_BUCKET_PUBLIC'),
+            'url' => env('HETZNER_URL_PUBLIC'),
+            'endpoint' => env('HETZNER_ENDPOINT'),
+            'use_path_style_endpoint' => env('HETZNER_USE_PATH_STYLE_ENDPOINT', false),
+            'visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],

@@ -11,6 +11,7 @@ use App\Models\Manager;
 use App\Models\Merchant;
 use App\Models\MerchantSettings;
 use App\Models\MerchantUser;
+use App\Models\Product;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 
@@ -49,6 +50,14 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
+        Store::query()->updateOrCreate(
+            ['domain' => 'outlet.mysport.local'],
+            [
+                'merchant_id' => $merchant->id,
+                'name' => 'Demo Outlet',
+            ],
+        );
+
         $shoes = Category::query()->updateOrCreate(
             [
                 'store_id' => $store->id,
@@ -57,13 +66,25 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
-        Category::query()->updateOrCreate(
+        $running = Category::query()->updateOrCreate(
             [
                 'store_id' => $store->id,
                 'name' => 'Running',
                 'parent_id' => $shoes->id,
             ],
         );
+
+        $product = Product::query()->updateOrCreate(
+            [
+                'store_id' => $store->id,
+                'name' => 'Demo Runner',
+            ],
+            [
+                'description' => 'Demo product for the merchant cabinet.',
+                'is_active' => true,
+            ],
+        );
+        $product->categories()->sync([$shoes->id, $running->id]);
 
         Client::query()->updateOrCreate(
             ['email' => 'client@mysport.local'],
