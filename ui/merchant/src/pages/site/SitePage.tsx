@@ -38,6 +38,16 @@ const SECTION_ORDER = [
   'stubs',
 ] as const
 
+const STORE_CONTACT_FIELDS = new Set([
+  'phone.display',
+  'phone.tel',
+  'contacts.address',
+  'contacts.hours',
+  'contacts.maps_url',
+  'contacts.maps_embed',
+  'footer.address',
+])
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -78,6 +88,7 @@ function ContentFields({
   const { t } = useT()
 
   if (typeof value === 'string') {
+    if (STORE_CONTACT_FIELDS.has(path.join('.'))) return null
     const key = String(path[path.length - 1] ?? '')
     const multiline = value.length > 80 || value.includes('\n')
     return (
@@ -178,7 +189,7 @@ export default function SitePage() {
         </Typography>
         <SectionCard
           title={t('merchant.site.host')}
-          subtitle={data?.host_promo || t('merchant.site.host_empty')}
+          subtitle={data?.landing_domain || t('merchant.site.host_empty')}
           icon={<LanguageRoundedIcon />}
         />
         <Surface sx={{ p: { xs: 2, sm: 3 } }}>

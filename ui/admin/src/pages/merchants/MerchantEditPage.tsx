@@ -30,7 +30,7 @@ export default function MerchantEditPage() {
 
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
-  const [hostPromo, setHostPromo] = useState('')
+  const [currency, setCurrency] = useState('UAH')
   const [saving, setSaving] = useState(false)
 
   const title = isEdit ? t('admin.merchants.edit') : t('admin.merchants.new')
@@ -46,7 +46,7 @@ export default function MerchantEditPage() {
   useEffect(() => {
     setKey(merchant?.key || '')
     setName(merchant?.name || '')
-    setHostPromo(merchant?.settings?.host_promo || '')
+    setCurrency(merchant?.settings?.currency || 'UAH')
   }, [merchant])
 
   const submit = async () => {
@@ -56,7 +56,7 @@ export default function MerchantEditPage() {
         key: key.trim(),
         name: name.trim(),
         settings: {
-          host_promo: hostPromo.trim() || null,
+          currency: currency.trim().toUpperCase() || 'UAH',
         },
       }
       const saved = isEdit
@@ -88,10 +88,11 @@ export default function MerchantEditPage() {
               <TextField label={t('admin.merchants.key')} value={key} onChange={(e) => setKey(e.target.value)} required />
               <TextField label={t('admin.merchants.name')} value={name} onChange={(e) => setName(e.target.value)} required />
               <TextField
-                label={t('admin.merchants.host_promo')}
-                value={hostPromo}
-                onChange={(e) => setHostPromo(e.target.value)}
-                placeholder="promo.example.com"
+                label={t('admin.merchants.currency')}
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                placeholder="UAH"
+                inputProps={{ maxLength: 3 }}
               />
               <Button variant="contained" onClick={() => void submit()} disabled={saving || !key.trim() || !name.trim()}>
                 {saving ? <CircularProgress size={22} color="inherit" /> : t('admin.actions.save')}

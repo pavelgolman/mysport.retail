@@ -14,7 +14,9 @@ class MerchantSiteResource extends JsonResource
     {
         return [
             'merchant_id' => $this->merchant_id,
-            'host_promo' => $this->merchant?->settings?->host_promo,
+            'landing_domain' => $this->merchant?->stores
+                ?->first(fn ($store) => filled($store->landing_domain))
+                ?->landing_domain,
             'content' => $this->resolvedContent(),
         ];
     }

@@ -39,10 +39,7 @@ class DemoAccountsSeeder extends Seeder
 
         MerchantSettings::query()->updateOrCreate(
             ['merchant_id' => $merchant->id],
-            [
-                'host_promo' => 'promo.mysport.local',
-                'currency' => 'UAH',
-            ],
+            ['currency' => 'UAH'],
         );
 
         MerchantSite::query()->updateOrCreate(
@@ -51,12 +48,25 @@ class DemoAccountsSeeder extends Seeder
         );
 
         $store = Store::query()->updateOrCreate(
-            ['domain' => 'demo.mysport.local'],
             [
                 'merchant_id' => $merchant->id,
                 'name' => 'Demo Store',
             ],
+            [
+                'domain' => '127.0.0.1',
+                'landing_domain' => 'promo.mysport.local',
+            ],
         );
+
+        $store->saveContacts([
+            'phone_display' => '0 800 000 000',
+            'phone_tel' => '+380800000000',
+            'email' => 'shop@mysport.local',
+            'address' => 'Kyiv, Demo street 1',
+            'hours' => "10:00 - 18:00\nПн - Сб",
+            'maps_url' => '',
+            'maps_embed' => '',
+        ]);
 
         Store::query()->updateOrCreate(
             ['domain' => 'outlet.mysport.local'],

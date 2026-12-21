@@ -37,6 +37,8 @@ class BootstrapController extends Controller
                 'id' => $shop->store->id,
                 'name' => $shop->store->name,
                 'domain' => $shop->store->domain,
+                'landing_domain' => $shop->store->landing_domain,
+                'contacts' => $shop->store->resolvedContacts(),
             ],
         ]);
     }

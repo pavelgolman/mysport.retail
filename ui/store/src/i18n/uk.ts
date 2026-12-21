@@ -124,6 +124,8 @@ export const uk = {
     sort_price_asc: 'Ціна: зростання',
     sort_price_desc: 'Ціна: спадання',
     empty: 'Товарів не знайдено',
+    expand: 'Розгорнути',
+    collapse: 'Згорнути',
   },
   footer: {
     about: 'Про нас',

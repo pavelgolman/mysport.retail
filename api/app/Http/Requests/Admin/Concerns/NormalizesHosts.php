@@ -6,41 +6,42 @@ use Illuminate\Validation\Rule;
 
 trait NormalizesHosts
 {
-    protected function normalizeHosts(): void
+    /**
+     * @param  list<string>  $fields
+     */
+    protected function normalizeHostFields(array $fields): void
     {
-        $settings = $this->input('settings');
+        $payload = [];
 
-        if (! is_array($settings)) {
-            return;
-        }
-
-        foreach (['host_promo'] as $field) {
-            if (! array_key_exists($field, $settings)) {
+        foreach ($fields as $field) {
+            if (! $this->exists($field)) {
                 continue;
             }
 
-            $value = $settings[$field];
+            $value = $this->input($field);
 
             if (! is_string($value)) {
                 continue;
             }
 
             $value = strtolower(trim($value));
-            $settings[$field] = $value === '' ? null : $value;
+            $payload[$field] = $value === '' ? null : $value;
         }
 
-        $this->merge(['settings' => $settings]);
+        if ($payload !== []) {
+            $this->merge($payload);
+        }
     }
 
     /**
      * @return list<mixed>
      */
-    protected function hostRules(string $column, ?int $merchantId = null): array
+    protected function uniqueHostRules(string $table, string $column, ?int $ignoreId = null): array
     {
-        $unique = Rule::unique('merchant_settings', $column);
+        $unique = Rule::unique($table, $column);
 
-        if ($merchantId !== null) {
-            $unique->ignore($merchantId, 'merchant_id');
+        if ($ignoreId !== null) {
+            $unique->ignore($ignoreId);
         }
 
         return [

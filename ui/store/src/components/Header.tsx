@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useI18n } from '../i18n/I18nContext'
+import { buildCategoryTree, flattenCategoryTree } from '../lib/categories'
 import { useShop } from '../store/ShopContext'
+import { CategoryTree } from './CategoryTree'
 import { IconCart, IconCompare, IconHeart, IconMenu, IconUser } from './Icons'
 
 export function Header() {
@@ -22,13 +24,24 @@ export function Header() {
   }
 
   const brand = bootstrap?.merchant.name ?? t('brand_fallback')
+  const categoryOptions = flattenCategoryTree(buildCategoryTree(categories))
+  const phoneDisplay = bootstrap?.store.contacts.phone_display
+  const phoneTel = bootstrap?.store.contacts.phone_tel
 
   return (
     <>
       <div className="header-top">
         <div className="container">
           <span>{t('nav.about')}</span>
-          <span>{t('header.support')}: {t('header.hotline')}</span>
+          <span>
+            {t('header.support')}
+            {phoneDisplay ? (
+              <>
+                {': '}
+                {phoneTel ? <a href={`tel:${phoneTel}`}>{phoneDisplay}</a> : phoneDisplay}
+              </>
+            ) : null}
+          </span>
         </div>
       </div>
       <div className="header-middle">
@@ -46,8 +59,10 @@ export function Header() {
           <form className="search-box" onSubmit={onSearch}>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               <option value="">{t('all_categories')}</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+              {categoryOptions.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {`${'— '.repeat(category.depth)}${category.name}`}
+                </option>
               ))}
             </select>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search_placeholder')} />
@@ -85,7 +100,7 @@ export function Header() {
             <NavLink to="/compare">{t('nav.compare')}</NavLink>
             <NavLink to="/cart">{t('nav.cart')}</NavLink>
           </nav>
-          <div>{t('header.hotline')}</div>
+          <div>{phoneTel ? <a href={`tel:${phoneTel}`}>{phoneDisplay}</a> : phoneDisplay}</div>
         </div>
       </div>
       {open ? (
@@ -98,11 +113,13 @@ export function Header() {
             <nav className="sidebar" style={{ marginTop: 16, border: 0, padding: 0 }}>
               <Link to="/" onClick={() => setOpen(false)}>{t('nav.home')}</Link>
               <Link to="/shop" onClick={() => setOpen(false)}>{t('nav.shop')}</Link>
-              {categories.slice(0, 12).map((category) => (
-                <Link key={category.id} to={`/shop?category_id=${category.id}`} onClick={() => setOpen(false)}>
-                  {category.name}
-                </Link>
-              ))}
+              <CategoryTree
+                categories={categories}
+                onSelect={(id) => {
+                  navigate(id ? `/shop?category_id=${id}` : '/shop')
+                  setOpen(false)
+                }}
+              />
               <Link to="/login" onClick={() => setOpen(false)}>{t('nav.login')}</Link>
             </nav>
           </div>

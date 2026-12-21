@@ -21,6 +21,7 @@ class StoreFactory extends Factory
         return [
             'merchant_id' => Merchant::factory(),
             'domain' => fake()->unique()->domainName(),
+            'landing_domain' => null,
             'name' => fake()->company(),
         ];
     }

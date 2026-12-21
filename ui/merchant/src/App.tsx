@@ -12,6 +12,7 @@ const ProductEditPage = lazy(() => import('./pages/products/ProductEditPage.tsx'
 const WarehousesPage = lazy(() => import('./pages/warehouses/WarehousesPage.tsx'))
 const WarehouseEditPage = lazy(() => import('./pages/warehouses/WarehouseEditPage.tsx'))
 const SitePage = lazy(() => import('./pages/site/SitePage.tsx'))
+const StorePage = lazy(() => import('./pages/stores/StorePage.tsx'))
 
 function PageLoader() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="warehouses" element={page(<WarehousesPage />)} />
           <Route path="warehouses/add" element={page(<WarehouseEditPage />)} />
           <Route path="warehouses/edit/:id" element={page(<WarehouseEditPage />)} />
+          <Route path="store" element={page(<StorePage />)} />
           <Route path="site" element={page(<SitePage />)} />
         </Route>
       </Route>

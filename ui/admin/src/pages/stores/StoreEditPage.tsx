@@ -8,6 +8,7 @@ import { useFeedback } from '../../components/ui/Feedback.tsx'
 import { PageContainer, Surface } from '../../components/ui/Surface.tsx'
 import { useT } from '../../i18n/index.ts'
 import { errorText } from '../../lib/http.ts'
+import type { StoreContacts } from '../../types.ts'
 import {
   useCreateStoreMutation,
   useDeleteStoreLogoMutation,
@@ -15,6 +16,16 @@ import {
   useUpdateStoreMutation,
   useUploadStoreLogoMutation,
 } from './api.ts'
+
+const emptyContacts = (): StoreContacts => ({
+  phone_display: '',
+  phone_tel: '',
+  email: '',
+  address: '',
+  hours: '',
+  maps_url: '',
+  maps_embed: '',
+})
 
 export default function StoreEditPage() {
   const { t } = useT()
@@ -31,7 +42,9 @@ export default function StoreEditPage() {
 
   const [merchantId, setMerchantId] = useState<number | ''>('')
   const [domain, setDomain] = useState('')
+  const [landingDomain, setLandingDomain] = useState('')
   const [name, setName] = useState('')
+  const [contacts, setContacts] = useState<StoreContacts>(emptyContacts)
   const [saving, setSaving] = useState(false)
 
   const title = isEdit ? t('admin.stores.edit') : t('admin.stores.new')
@@ -47,7 +60,9 @@ export default function StoreEditPage() {
   useEffect(() => {
     setMerchantId(store?.merchant_id || '')
     setDomain(store?.domain || '')
+    setLandingDomain(store?.landing_domain || '')
     setName(store?.name || '')
+    setContacts({ ...emptyContacts(), ...(store?.contacts || {}) })
   }, [store])
 
   const submit = async () => {
@@ -57,7 +72,9 @@ export default function StoreEditPage() {
       const payload = {
         merchant_id: merchantId,
         domain: domain.trim(),
+        landing_domain: landingDomain.trim() || null,
         name: name.trim(),
+        contacts,
       }
       const saved = isEdit
         ? await updateStore({ id: Number(id), ...payload }).unwrap()
@@ -91,7 +108,55 @@ export default function StoreEditPage() {
                 onChange={setMerchantId}
               />
               <TextField label={t('admin.stores.domain')} value={domain} onChange={(e) => setDomain(e.target.value)} required />
+              <TextField
+                label={t('admin.stores.landing_domain')}
+                value={landingDomain}
+                onChange={(e) => setLandingDomain(e.target.value)}
+                placeholder="promo.example.com"
+              />
               <TextField label={t('admin.stores.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, pt: 1 }}>
+                {t('admin.stores.contacts')}
+              </Typography>
+              <TextField
+                label={t('admin.stores.phone_display')}
+                value={contacts.phone_display || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, phone_display: e.target.value }))}
+              />
+              <TextField
+                label={t('admin.stores.phone_tel')}
+                value={contacts.phone_tel || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, phone_tel: e.target.value }))}
+              />
+              <TextField
+                label={t('admin.stores.email')}
+                value={contacts.email || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, email: e.target.value }))}
+              />
+              <TextField
+                label={t('admin.stores.address')}
+                value={contacts.address || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, address: e.target.value }))}
+                multiline
+                minRows={2}
+              />
+              <TextField
+                label={t('admin.stores.hours')}
+                value={contacts.hours || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, hours: e.target.value }))}
+                multiline
+                minRows={2}
+              />
+              <TextField
+                label={t('admin.stores.maps_url')}
+                value={contacts.maps_url || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, maps_url: e.target.value }))}
+              />
+              <TextField
+                label={t('admin.stores.maps_embed')}
+                value={contacts.maps_embed || ''}
+                onChange={(e) => setContacts((current) => ({ ...current, maps_embed: e.target.value }))}
+              />
               <Button
                 variant="contained"
                 onClick={() => void submit()}

@@ -22,15 +22,24 @@ class CatalogTest extends TestCase
 
     public function test_returns_shop_bootstrap_with_merchant_currency(): void
     {
-        [$merchant, $store] = $this->shopStore('shop.domtkani.test');
+        [$merchant, $store] = $this->shopStore('shop.demo.test');
         $merchant->settings()->update(['currency' => 'UAH']);
+        $store->saveContacts([
+            'phone_display' => '050 111 22 33',
+            'phone_tel' => '+380501112233',
+            'email' => 'shop@demo.test',
+            'address' => 'Demo street 1',
+            'hours' => '10:00 - 18:00',
+        ]);
 
-        $this->withHeaders(['Referer' => 'https://shop.domtkani.test/catalog'])
+        $this->withHeaders(['Referer' => 'https://shop.demo.test/catalog'])
             ->getJson('/api/shop')
             ->assertOk()
             ->assertJsonPath('currency', 'UAH')
             ->assertJsonPath('locale', 'uk')
             ->assertJsonPath('store.id', $store->id)
+            ->assertJsonPath('store.contacts.phone_display', '050 111 22 33')
+            ->assertJsonPath('store.contacts.address', 'Demo street 1')
             ->assertJsonPath('merchant.id', $merchant->id);
     }
 
@@ -90,6 +99,28 @@ class CatalogTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.id', $match->id);
+    }
+
+    public function test_filters_products_by_parent_category_including_descendants(): void
+    {
+        [, $store] = $this->shopStore('shop.parent.test');
+        $fabrics = Category::factory()->create(['store_id' => $store->id, 'name' => 'Тканини']);
+        $linen = Category::factory()->create([
+            'store_id' => $store->id,
+            'name' => 'Льон',
+            'parent_id' => $fabrics->id,
+        ]);
+        $match = Product::factory()->create(['store_id' => $store->id, 'name' => 'Льон натуральний']);
+        $other = Product::factory()->create(['store_id' => $store->id, 'name' => 'Блискавка']);
+        $match->categories()->sync([$linen->id]);
+        $other->categories()->sync([]);
+
+        $this->withHeaders(['Referer' => 'https://shop.parent.test/'])
+            ->getJson('/api/shop/products?category_id='.$fabrics->id)
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $match->id)
+            ->assertJsonMissing(['Блискавка']);
     }
 
     public function test_returns_404_for_product_from_another_store(): void

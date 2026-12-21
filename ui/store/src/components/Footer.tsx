@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n/I18nContext'
+import { rootCategories } from '../lib/categories'
 import { useShop } from '../store/ShopContext'
 
 export function Footer() {
   const { t, messages } = useI18n()
   const { bootstrap, categories } = useShop()
+  const contacts = bootstrap?.store.contacts
 
   return (
     <>
@@ -28,10 +30,14 @@ export function Footer() {
               <strong>{bootstrap?.merchant.name}</strong>
             </div>
             <p>{t('footer.newsletter')}</p>
-            <p>{t('footer.address')}</p>
-            <p>{t('footer.phone')}</p>
-            <p>{t('footer.email')}</p>
-            <p>{t('footer.hours')}</p>
+            {contacts?.address ? <p style={{ whiteSpace: 'pre-line' }}>{contacts.address}</p> : null}
+            {contacts?.phone_display ? (
+              <p>
+                {contacts.phone_tel ? <a href={`tel:${contacts.phone_tel}`}>{contacts.phone_display}</a> : contacts.phone_display}
+              </p>
+            ) : null}
+            {contacts?.email ? <p><a href={`mailto:${contacts.email}`}>{contacts.email}</a></p> : null}
+            {contacts?.hours ? <p style={{ whiteSpace: 'pre-line' }}>{contacts.hours}</p> : null}
           </div>
           <div>
             <h4>{t('footer.company')}</h4>
@@ -50,7 +56,7 @@ export function Footer() {
           </div>
           <div>
             <h4>{t('footer.popular')}</h4>
-            {categories.slice(0, 7).map((category) => (
+            {rootCategories(categories).map((category) => (
               <Link key={category.id} to={`/shop?category_id=${category.id}`}>{category.name}</Link>
             ))}
           </div>

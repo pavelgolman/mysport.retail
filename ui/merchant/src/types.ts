@@ -21,11 +21,23 @@ export type Merchant = {
   logo?: MediaItem | null
 }
 
+export type StoreContacts = {
+  phone_display?: string
+  phone_tel?: string
+  email?: string
+  address?: string
+  hours?: string
+  maps_url?: string
+  maps_embed?: string
+}
+
 export type Store = {
   id: number
   merchant_id: number
   domain: string
+  landing_domain?: string | null
   name: string
+  contacts?: StoreContacts | null
   logo?: MediaItem | null
 }
 
@@ -88,6 +100,6 @@ export type SiteContent = Record<string, unknown>
 
 export type MerchantSite = {
   merchant_id: number
-  host_promo?: string | null
+  landing_domain?: string | null
   content: SiteContent
 }

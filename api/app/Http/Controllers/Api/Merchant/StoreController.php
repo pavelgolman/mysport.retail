@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Merchant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Merchant\UpdateStoreRequest;
 use App\Http\Resources\StoreResource;
 use App\Models\Store;
 use App\Support\MerchantStore;
@@ -14,7 +15,7 @@ class StoreController extends Controller
     public function index(Request $request): JsonResponse
     {
         $stores = Store::query()
-            ->with('media')
+            ->with(['media', 'contact'])
             ->where('merchant_id', MerchantStore::merchantId())
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $q = '%'.$request->string('q')->trim().'%';
@@ -33,6 +34,29 @@ class StoreController extends Controller
             'per_page' => $stores->perPage(),
             'total' => $stores->total(),
         ]);
+    }
+
+    public function show(Store $store): StoreResource
+    {
+        return StoreResource::make(MerchantStore::authorize($store)->load(['media', 'contact']));
+    }
+
+    public function update(UpdateStoreRequest $request, Store $store): StoreResource
+    {
+        MerchantStore::authorize($store);
+
+        $payload = $request->validated();
+        $contacts = $payload['contacts'] ?? null;
+        $hasContacts = array_key_exists('contacts', $payload);
+        unset($payload['contacts']);
+
+        $store->update($payload);
+
+        if ($hasContacts) {
+            $store->saveContacts($contacts);
+        }
+
+        return StoreResource::make($store->refresh()->load(['media', 'contact']));
     }
 
     private function perPage(Request $request): int

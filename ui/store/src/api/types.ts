@@ -51,6 +51,16 @@ export type ShopBootstrap = {
     id: number
     name: string
     domain: string
+    landing_domain?: string | null
+    contacts: {
+      phone_display: string
+      phone_tel: string
+      email: string
+      address: string
+      hours: string
+      maps_url: string
+      maps_embed: string
+    }
   }
 }
 

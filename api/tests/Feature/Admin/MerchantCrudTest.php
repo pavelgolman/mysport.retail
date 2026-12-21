@@ -26,19 +26,20 @@ class MerchantCrudTest extends TestCase
             'key' => 'acme-shop',
             'name' => 'Acme Shop',
             'settings' => [
-                'host_promo' => 'Promo.Acme.Test',
+                'currency' => 'uah',
             ],
         ]);
 
         $create->assertCreated()
             ->assertJsonPath('key', 'acme-shop')
-            ->assertJsonPath('settings.host_promo', 'promo.acme.test');
+            ->assertJsonPath('settings.currency', 'UAH')
+            ->assertJsonMissingPath('settings.host_promo');
 
         $id = $create->json('id');
 
         $this->assertDatabaseHas('merchant_settings', [
             'merchant_id' => $id,
-            'host_promo' => 'promo.acme.test',
+            'currency' => 'UAH',
         ]);
 
         $this->withToken($token)
@@ -57,12 +58,12 @@ class MerchantCrudTest extends TestCase
                 'key' => 'acme-shop',
                 'name' => 'Acme Updated',
                 'settings' => [
-                    'host_promo' => '',
+                    'currency' => 'EUR',
                 ],
             ])
             ->assertOk()
             ->assertJsonPath('name', 'Acme Updated')
-            ->assertJsonPath('settings.host_promo', null);
+            ->assertJsonPath('settings.currency', 'EUR');
 
         $this->withToken($token)
             ->deleteJson("/api/admin/merchants/{$id}")
@@ -70,23 +71,6 @@ class MerchantCrudTest extends TestCase
 
         $this->assertDatabaseMissing('merchants', ['id' => $id]);
         $this->assertDatabaseMissing('merchant_settings', ['merchant_id' => $id]);
-    }
-
-    public function test_merchant_hosts_must_be_unique(): void
-    {
-        $token = $this->adminToken();
-        $merchant = Merchant::factory()->create();
-        $merchant->settings()->update([
-            'host_promo' => 'promo.taken.test',
-        ]);
-
-        $this->withToken($token)->postJson('/api/admin/merchants', [
-            'key' => 'other-shop',
-            'name' => 'Other',
-            'settings' => [
-                'host_promo' => 'promo.taken.test',
-            ],
-        ])->assertUnprocessable();
     }
 
     public function test_merchant_with_related_records_cannot_be_deleted(): void

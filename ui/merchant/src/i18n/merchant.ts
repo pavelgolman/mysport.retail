@@ -5,6 +5,7 @@ const ua = {
       categories: 'Категорії',
       products: 'Товари',
       warehouses: 'Склади',
+      store: 'Магазин',
       site: 'Сайт',
     },
     store: {
@@ -65,10 +66,22 @@ const ua = {
       edit: 'Редагувати склад',
       confirm_delete: 'Видалити склад {{name}}?',
     },
+    storeSettings: {
+      title: 'Магазин',
+      landing_domain: 'Домен лендінгу',
+      contacts: 'Контакти',
+      phone_display: 'Телефон на сайті',
+      phone_tel: 'Телефон для дзвінка',
+      email: 'Email',
+      address: 'Адреса',
+      hours: 'Графік',
+      maps_url: 'Посилання на мапу',
+      maps_embed: 'Посилання для iframe мапи',
+    },
     site: {
       title: 'Сайт',
       host: 'Хост промо-сайту',
-      host_empty: 'Хост промо ще не заданий в налаштуваннях мерчанта',
+      host_empty: 'Хост лендінгу ще не заданий у магазині',
       item: 'Елемент',
       sections: {
         seo: 'SEO',

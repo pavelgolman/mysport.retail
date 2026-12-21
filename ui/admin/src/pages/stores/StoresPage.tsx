@@ -148,6 +148,7 @@ export default function StoresPage() {
                       <TableCell sx={{ width: 64 }} />
                       <TableCell>{t('admin.stores.name')}</TableCell>
                       <TableCell>{t('admin.stores.domain')}</TableCell>
+                      <TableCell>{t('admin.stores.landing_domain')}</TableCell>
                       <TableCell>{t('admin.stores.merchant')}</TableCell>
                       <TableCell align="right" sx={{ width: 56 }} />
                     </TableRow>
@@ -166,6 +167,7 @@ export default function StoresPage() {
                           </Typography>
                         </TableCell>
                         <TableCell>{row.domain}</TableCell>
+                        <TableCell>{row.landing_domain || '—'}</TableCell>
                         <TableCell>{row.merchant?.name || row.merchant_id}</TableCell>
                         <TableCell align="right">
                           <IconButton

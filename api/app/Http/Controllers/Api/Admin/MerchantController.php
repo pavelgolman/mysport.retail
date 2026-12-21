@@ -41,7 +41,7 @@ class MerchantController extends Controller
     {
         $merchant = DB::transaction(function () use ($request): Merchant {
             $merchant = Merchant::query()->create($request->safe()->only(['key', 'name']));
-            $merchant->settings()->update($request->safe()->input('settings', []));
+            $merchant->settings()->update($this->settingsPayload($request->safe()->input('settings', [])));
 
             return $merchant->load(['settings', 'media']);
         });
@@ -62,7 +62,7 @@ class MerchantController extends Controller
             $merchant->update($request->safe()->only(['key', 'name']));
 
             if ($request->exists('settings')) {
-                $merchant->settings()->update($request->safe()->input('settings', []));
+                $merchant->settings()->update($this->settingsPayload($request->safe()->input('settings', [])));
             }
         });
 
@@ -81,6 +81,19 @@ class MerchantController extends Controller
         $merchant->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function settingsPayload(array $settings): array
+    {
+        if (isset($settings['currency']) && is_string($settings['currency'])) {
+            $settings['currency'] = strtoupper($settings['currency']);
+        }
+
+        return $settings;
     }
 
     private function perPage(Request $request): int

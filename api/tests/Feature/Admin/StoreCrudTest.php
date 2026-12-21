@@ -20,15 +20,31 @@ class StoreCrudTest extends TestCase
 
         $create = $this->withToken($token)->postJson('/api/admin/stores', [
             'merchant_id' => $merchant->id,
-            'domain' => 'shop.example.test',
+            'domain' => 'Shop.Example.Test',
+            'landing_domain' => 'Promo.Example.Test',
             'name' => 'Main Store',
+            'contacts' => [
+                'phone_display' => '050 111 22 33',
+                'phone_tel' => '+380501112233',
+                'email' => 'shop@example.test',
+                'address' => 'Demo street 1',
+                'hours' => '10:00 - 18:00',
+            ],
         ]);
 
         $create->assertCreated()
             ->assertJsonPath('domain', 'shop.example.test')
-            ->assertJsonPath('merchant_id', $merchant->id);
+            ->assertJsonPath('landing_domain', 'promo.example.test')
+            ->assertJsonPath('merchant_id', $merchant->id)
+            ->assertJsonPath('contacts.phone_display', '050 111 22 33');
 
         $id = $create->json('id');
+
+        $this->assertDatabaseHas('store_contacts', [
+            'store_id' => $id,
+            'phone_display' => '050 111 22 33',
+            'email' => 'shop@example.test',
+        ]);
 
         $this->withToken($token)
             ->getJson('/api/admin/stores?merchant_id='.$merchant->id)
@@ -40,16 +56,43 @@ class StoreCrudTest extends TestCase
             ->putJson("/api/admin/stores/{$id}", [
                 'merchant_id' => $merchant->id,
                 'domain' => 'shop.example.test',
+                'landing_domain' => 'promo.example.test',
                 'name' => 'Updated Store',
+                'contacts' => [
+                    'phone_display' => '050 000 00 00',
+                    'address' => 'Updated street',
+                ],
             ])
             ->assertOk()
-            ->assertJsonPath('name', 'Updated Store');
+            ->assertJsonPath('name', 'Updated Store')
+            ->assertJsonPath('contacts.phone_display', '050 000 00 00')
+            ->assertJsonPath('contacts.address', 'Updated street');
+
+        $this->assertDatabaseHas('store_contacts', [
+            'store_id' => $id,
+            'phone_display' => '050 000 00 00',
+            'address' => 'Updated street',
+        ]);
 
         $this->withToken($token)
             ->deleteJson("/api/admin/stores/{$id}")
             ->assertNoContent();
 
         $this->assertDatabaseMissing('stores', ['id' => $id]);
+        $this->assertDatabaseMissing('store_contacts', ['store_id' => $id]);
+    }
+
+    public function test_store_landing_domain_must_be_unique(): void
+    {
+        $token = $this->adminToken();
+        $store = Store::factory()->create(['landing_domain' => 'promo.taken.test']);
+
+        $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $store->merchant_id,
+            'domain' => 'other.example.test',
+            'landing_domain' => 'promo.taken.test',
+            'name' => 'Duplicate landing',
+        ])->assertUnprocessable();
     }
 
     public function test_store_domain_must_be_unique(): void

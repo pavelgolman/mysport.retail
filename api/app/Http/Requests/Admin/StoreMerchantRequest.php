@@ -2,21 +2,13 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Http\Requests\Admin\Concerns\NormalizesHosts;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMerchantRequest extends FormRequest
 {
-    use NormalizesHosts;
-
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $this->normalizeHosts();
     }
 
     /**
@@ -28,7 +20,7 @@ class StoreMerchantRequest extends FormRequest
             'key' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:merchants,key'],
             'name' => ['required', 'string', 'max:255'],
             'settings' => ['sometimes', 'array'],
-            'settings.host_promo' => $this->hostRules('host_promo'),
+            'settings.currency' => ['sometimes', 'string', 'size:3'],
         ];
     }
 }

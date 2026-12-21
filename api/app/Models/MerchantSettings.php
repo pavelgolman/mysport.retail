@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['merchant_id', 'host_promo', 'currency'])]
+#[Fillable(['merchant_id', 'currency'])]
 class MerchantSettings extends Model
 {
     /** @use HasFactory<MerchantSettingsFactory> */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { ProductListResponse, ShopProduct } from '../api/types'
+import { CategoryTree } from '../components/CategoryTree'
 import { ProductCard } from '../components/ProductCard'
 import { useI18n } from '../i18n/I18nContext'
 import { useShop } from '../store/ShopContext'
@@ -33,6 +34,14 @@ export function ShopPage() {
       })
   }, [q, categoryId, sort])
 
+  const selectCategory = (id: number | null) => {
+    const next = new URLSearchParams()
+    if (q) next.set('q', q)
+    if (id) next.set('category_id', String(id))
+    if (sort) next.set('sort', sort)
+    setParams(next)
+  }
+
   return (
     <div className="container">
       <div className="page-hero">
@@ -42,17 +51,7 @@ export function ShopPage() {
       <div className="layout-shop">
         <aside className="sidebar">
           <h4>{t('all_categories')}</h4>
-          <button type="button" className={!categoryId ? 'active' : ''} onClick={() => setParams({})}>{t('home.all')}</button>
-          {categories.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              className={categoryId === String(category.id) ? 'active' : ''}
-              onClick={() => setParams({ category_id: String(category.id) })}
-            >
-              {category.name}
-            </button>
-          ))}
+          <CategoryTree categories={categories} activeId={categoryId} onSelect={selectCategory} />
         </aside>
         <div>
           <div className="toolbar">

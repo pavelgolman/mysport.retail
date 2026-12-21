@@ -13,7 +13,6 @@ class MerchantSettingsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'host_promo' => $this->host_promo,
             'currency' => $this->currency ?: 'UAH',
         ];
     }

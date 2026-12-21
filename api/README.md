@@ -10,7 +10,7 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 
 Таблица `merchants`: `id`, `key`, `name`. Это арендатор, не аккаунт.
 
-У каждого мерчанта есть `merchant_settings`: `host_promo`, `currency` (по умолчанию `UAH`). Контент промо-сайта хранится отдельно в `merchant_sites` (`merchant_id`, `content` JSON).
+У каждого мерчанта есть `merchant_settings`: `currency` (по умолчанию `UAH`). Контент промо-сайта хранится отдельно в `merchant_sites` (`merchant_id`, `content` JSON). Хост лендинга хранится на `stores.landing_domain`, контакты — в `store_contacts`.
 
 Покупатели витрины — `customers`: email уникален только внутри мерчанта. Гость и авторизованный покупатель получают JWT (`Authorization: Bearer`). Корзина, wishlist и compare принадлежат customer.
 
@@ -20,7 +20,8 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 - `clients`
 - `managers`
 - `cashiers`
-- `stores` — магазины мерчанта (`id`, `domain`, `name`)
+- `stores` — магазины мерчанта (`id`, `domain`, `landing_domain`, `name`)
+- `store_contacts` — контакты магазина (`store_id`, `phone_display`, `phone_tel`, `email`, `address`, `hours`, `maps_url`, `maps_embed`)
 
 Один мерчант может иметь много магазинов.
 
@@ -50,7 +51,7 @@ php artisan merchants delete 1
 
 Кабинет мерчанта (JWT `merchant`): `/api/merchant/stores`, `/api/merchant/site` (тексты промо-сайта), вложенные `/api/merchant/stores/{store}/categories`, `/products` и `/warehouses` (`name`, `address`, logo в `HETZNER_BUCKET_PUBLIC`). Остатки товара: `/api/merchant/stores/{store}/products/{product}/stocks` (`warehouse_id`, `color`, `size`, `price`, `quantity`, `sold`; `left` = `quantity - sold`). Фото категорий и товаров пишутся в `HETZNER_BUCKET_PUBLIC` через media library (`photos`, диск `s3-public`). `HETZNER_BUCKET_PRIVATE` / диск `s3-private` зарезервирован для внутренних файлов. `main_media_id` выбирается из уже загруженных фото.
 
-Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Мерчант определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `merchant_settings.host_promo`.
+Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Магазин определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `stores.landing_domain`. Телефон, адрес и график в ответе берутся из `store_contacts`.
 
 Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Магазин определяется по `Referer`/`Origin` и `stores.domain`. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
 

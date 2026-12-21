@@ -5,6 +5,7 @@ namespace Tests\Feature\Merchant;
 use App\Models\Admin;
 use App\Models\Merchant;
 use App\Models\MerchantUser;
+use App\Models\Store;
 use App\Support\PromoSiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,13 +23,16 @@ class SiteContentTest extends TestCase
     public function test_merchant_can_read_and_update_own_site_content(): void
     {
         [$token, $merchant] = $this->merchantAuth();
-        $merchant->settings()->update(['host_promo' => 'promo.domtkani.test']);
+        Store::factory()->create([
+            'merchant_id' => $merchant->id,
+            'landing_domain' => 'promo.demo.test',
+        ]);
 
         $this->withToken($token)
             ->getJson('/api/merchant/site')
             ->assertOk()
             ->assertJsonPath('merchant_id', $merchant->id)
-            ->assertJsonPath('host_promo', 'promo.domtkani.test')
+            ->assertJsonPath('landing_domain', 'promo.demo.test')
             ->assertJsonPath('content.brand.name', 'Будинок Тканини');
 
         $content = PromoSiteContent::defaults();

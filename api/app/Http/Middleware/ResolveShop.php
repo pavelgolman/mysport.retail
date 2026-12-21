@@ -21,7 +21,7 @@ class ResolveShop
         abort_if($host === null, 404, 'Shop host was not found.');
 
         $store = Store::query()
-            ->with('merchant.settings')
+            ->with(['merchant.settings', 'contact'])
             ->where('domain', $host)
             ->first();
 

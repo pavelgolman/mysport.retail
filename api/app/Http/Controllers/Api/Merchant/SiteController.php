@@ -24,13 +24,13 @@ class SiteController extends Controller
             'content' => PromoSiteContent::sanitize($request->validated('content')),
         ]);
 
-        return MerchantSiteResource::make($site->refresh()->load('merchant.settings'));
+        return MerchantSiteResource::make($site->refresh()->load('merchant.stores'));
     }
 
     private function site(): MerchantSite
     {
         $merchant = Merchant::query()
-            ->with('settings')
+            ->with(['settings', 'stores'])
             ->findOrFail(MerchantStore::merchantId());
 
         $site = $merchant->site()->firstOrCreate([

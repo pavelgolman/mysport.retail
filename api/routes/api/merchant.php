@@ -22,6 +22,8 @@ Route::middleware(['auth:merchant', 'active'])->group(function (): void {
     Route::get('dashboard', DashboardController::class);
 
     Route::get('stores', [StoreController::class, 'index']);
+    Route::get('stores/{store}', [StoreController::class, 'show']);
+    Route::put('stores/{store}', [StoreController::class, 'update']);
     Route::get('site', [SiteController::class, 'show']);
     Route::put('site', [SiteController::class, 'update']);
 

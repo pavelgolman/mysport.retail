@@ -134,7 +134,7 @@ export default function MerchantsPage() {
                       <TableCell sx={{ width: 64 }} />
                       <TableCell>{t('admin.merchants.key')}</TableCell>
                       <TableCell>{t('admin.merchants.name')}</TableCell>
-                      <TableCell>{t('admin.merchants.host_promo')}</TableCell>
+                      <TableCell>{t('admin.merchants.currency')}</TableCell>
                       <TableCell align="right" sx={{ width: 56 }} />
                     </TableRow>
                   </TableHead>
@@ -152,7 +152,7 @@ export default function MerchantsPage() {
                             {row.name}
                           </Typography>
                         </TableCell>
-                        <TableCell>{row.settings?.host_promo || '—'}</TableCell>
+                        <TableCell>{row.settings?.currency || 'UAH'}</TableCell>
                         <TableCell align="right">
                           <IconButton
                             size="small"

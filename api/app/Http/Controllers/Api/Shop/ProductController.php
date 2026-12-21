@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ShopProductResource;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Support\ShopContext;
@@ -26,8 +27,9 @@ class ProductController extends Controller
                         ->orWhere('description', 'like', $q);
                 });
             })
-            ->when($request->filled('category_id'), function ($query) use ($request): void {
-                $query->whereHas('categories', fn ($query) => $query->whereKey($request->integer('category_id')));
+            ->when($request->filled('category_id'), function ($query) use ($request, $shop): void {
+                $categoryIds = $this->categoryIdsIncludingDescendants($shop->store->id, $request->integer('category_id'));
+                $query->whereHas('categories', fn ($query) => $query->whereIn('categories.id', $categoryIds));
             })
             ->when($request->string('sort')->toString() === 'price_asc', function ($query): void {
                 $query->orderBy(
@@ -67,5 +69,35 @@ class ProductController extends Controller
     private function perPage(Request $request): int
     {
         return max(1, min($request->integer('limit', 20), 100));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function categoryIdsIncludingDescendants(int $storeId, int $categoryId): array
+    {
+        $categories = Category::query()
+            ->where('store_id', $storeId)
+            ->get(['id', 'parent_id']);
+
+        $children = $categories->groupBy(fn (Category $category) => $category->parent_id ?? 0);
+        $ids = [];
+        $stack = [$categoryId];
+
+        while ($stack !== []) {
+            $id = array_pop($stack);
+
+            if (in_array($id, $ids, true)) {
+                continue;
+            }
+
+            $ids[] = $id;
+
+            foreach ($children->get($id, []) as $child) {
+                $stack[] = $child->id;
+            }
+        }
+
+        return $ids;
     }
 }

@@ -4,10 +4,12 @@ import { api } from '../api/client'
 import type { ProductListResponse, ShopProduct } from '../api/types'
 import { ProductCard } from '../components/ProductCard'
 import { useI18n } from '../i18n/I18nContext'
+import { rootCategories } from '../lib/categories'
 import { formatMoney, productImage } from '../lib/money'
 import { useShop } from '../store/ShopContext'
 
-const nest = 'https://nest-frontend-v6.vercel.app/assets/imgs'
+const slides = ['/banners/hero-atelier.jpg', '/banners/hero-store.jpg']
+const dealsBackgrounds = ['/banners/deal-rolls.jpg', '/banners/deal-zippers.jpg', '/banners/deal-threads.jpg', '/banners/deal-machine.jpg']
 
 export function HomePage() {
   const { t, messages } = useI18n()
@@ -30,13 +32,14 @@ export function HomePage() {
   }, [tab])
 
   const deals = useMemo(() => products.slice(0, 4), [products])
+  const tabs = useMemo(() => rootCategories(categories), [categories])
   const current = messages.hero.slides[slide]
 
   return (
     <div className="container">
       <section
         className="hero"
-        style={{ backgroundImage: `url(${nest}/slider/slider-${slide === 0 ? 3 : 4}.png)` }}
+        style={{ backgroundImage: `url(${slides[slide]})` }}
       >
         <div className="hero-inner">
           <h1>{current.title}</h1>
@@ -54,11 +57,11 @@ export function HomePage() {
       </section>
 
       <section className="banner-grid">
-        <article className="banner" style={{ backgroundImage: `url(${nest}/banner/banner-1.png)` }}>
+        <article className="banner" style={{ backgroundImage: 'url(/banners/banner-fabrics.jpg)' }}>
           <h3>{t('banners.left_title')}</h3>
           <Link to="/shop" className="btn">{t('hero.shop_now')}</Link>
         </article>
-        <article className="banner" style={{ backgroundImage: `url(${nest}/banner/banner-2.png)`, backgroundColor: '#f3e8e8' }}>
+        <article className="banner" style={{ backgroundImage: 'url(/banners/banner-haberdashery.jpg)', backgroundColor: '#f3e8e8' }}>
           <h3>{t('banners.right_title')}</h3>
           <Link to="/shop" className="btn">{t('hero.shop_now')}</Link>
         </article>
@@ -69,7 +72,7 @@ export function HomePage() {
           <h2>{t('home.popular')}</h2>
           <div className="tabs">
             <button type="button" className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>{t('home.all')}</button>
-            {categories.slice(0, 6).map((category) => (
+            {tabs.map((category) => (
               <button key={category.id} type="button" className={tab === category.id ? 'active' : ''} onClick={() => setTab(category.id)}>
                 {category.name}
               </button>
@@ -85,7 +88,7 @@ export function HomePage() {
         <div className="section-head"><h2>{t('home.deals')}</h2></div>
         <div className="deal-grid">
           {deals.map((product, index) => (
-            <article key={product.id} className="deal-card" style={{ backgroundImage: `url(${nest}/banner/banner-${5 + (index % 4)}.png)` }}>
+            <article key={product.id} className="deal-card" style={{ backgroundImage: `url(${dealsBackgrounds[index % dealsBackgrounds.length]})` }}>
               <div className="box">
                 <img src={productImage(product)} alt="" style={{ height: 90, margin: '0 auto 8px' }} />
                 <h3><Link to={`/products/${product.id}`}>{product.name}</Link></h3>

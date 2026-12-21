@@ -2,23 +2,15 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Http\Requests\Admin\Concerns\NormalizesHosts;
 use App\Models\Merchant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateMerchantRequest extends FormRequest
 {
-    use NormalizesHosts;
-
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $this->normalizeHosts();
     }
 
     /**
@@ -33,7 +25,7 @@ class UpdateMerchantRequest extends FormRequest
             'key' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('merchants', 'key')->ignore($merchant->id)],
             'name' => ['required', 'string', 'max:255'],
             'settings' => ['sometimes', 'array'],
-            'settings.host_promo' => $this->hostRules('host_promo', $merchant->id),
+            'settings.currency' => ['sometimes', 'string', 'size:3'],
         ];
     }
 }

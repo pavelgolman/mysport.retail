@@ -15,7 +15,17 @@ export type MediaItem = {
 }
 
 export type MerchantSettings = {
-  host_promo?: string | null
+  currency?: string | null
+}
+
+export type StoreContacts = {
+  phone_display?: string
+  phone_tel?: string
+  email?: string
+  address?: string
+  hours?: string
+  maps_url?: string
+  maps_embed?: string
 }
 
 export type Merchant = {
@@ -30,7 +40,9 @@ export type Store = {
   id: number
   merchant_id: number
   domain: string
+  landing_domain?: string | null
   name: string
+  contacts?: StoreContacts | null
   merchant?: Merchant | null
   logo?: MediaItem | null
 }
