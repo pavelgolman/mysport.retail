@@ -13,6 +13,7 @@ use App\Models\Cashier;
 use App\Models\Client;
 use App\Models\Manager;
 use App\Models\Merchant;
+use App\Models\MerchantUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +28,7 @@ class AuthController extends Controller
     private const MODELS = [
         'admin' => Admin::class,
         'client' => Client::class,
-        'merchant' => Merchant::class,
+        'merchant' => MerchantUser::class,
         'manager' => Manager::class,
         'cashier' => Cashier::class,
     ];
@@ -55,8 +56,13 @@ class AuthController extends Controller
 
     public function register(RegisterClientRequest $request): JsonResponse
     {
+        $merchant = Merchant::query()
+            ->where('key', $request->validated('merchant_key'))
+            ->firstOrFail();
+
         $account = Client::query()->create([
             ...$request->safe()->only(['name', 'email', 'phone', 'password']),
+            'merchant_id' => $merchant->id,
             'status' => AccountStatus::Active,
         ]);
 

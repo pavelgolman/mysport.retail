@@ -5,9 +5,13 @@ namespace Database\Seeders;
 use App\Enums\AccountStatus;
 use App\Models\Admin;
 use App\Models\Cashier;
+use App\Models\Category;
 use App\Models\Client;
 use App\Models\Manager;
 use App\Models\Merchant;
+use App\Models\MerchantSettings;
+use App\Models\MerchantUser;
+use App\Models\Store;
 use Illuminate\Database\Seeder;
 
 class DemoAccountsSeeder extends Seeder
@@ -24,9 +28,47 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
+        $merchant = Merchant::query()->updateOrCreate(
+            ['key' => 'demo-store'],
+            ['name' => 'Demo Store'],
+        );
+
+        MerchantSettings::query()->updateOrCreate(
+            ['merchant_id' => $merchant->id],
+            [
+                'host_promo' => 'promo.mysport.local',
+                'host_shop' => 'demo.mysport.local',
+            ],
+        );
+
+        $store = Store::query()->updateOrCreate(
+            ['domain' => 'demo.mysport.local'],
+            [
+                'merchant_id' => $merchant->id,
+                'name' => 'Demo Store',
+            ],
+        );
+
+        $shoes = Category::query()->updateOrCreate(
+            [
+                'store_id' => $store->id,
+                'name' => 'Shoes',
+                'parent_id' => null,
+            ],
+        );
+
+        Category::query()->updateOrCreate(
+            [
+                'store_id' => $store->id,
+                'name' => 'Running',
+                'parent_id' => $shoes->id,
+            ],
+        );
+
         Client::query()->updateOrCreate(
             ['email' => 'client@mysport.local'],
             [
+                'merchant_id' => $merchant->id,
                 'name' => 'Client',
                 'status' => AccountStatus::Active,
                 'password' => 'password',
@@ -34,11 +76,11 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
-        $merchant = Merchant::query()->updateOrCreate(
+        MerchantUser::query()->updateOrCreate(
             ['email' => 'merchant@mysport.local'],
             [
-                'name' => 'Demo Store',
-                'slug' => 'demo-store',
+                'merchant_id' => $merchant->id,
+                'name' => 'Merchant',
                 'status' => AccountStatus::Active,
                 'password' => 'password',
                 'email_verified_at' => now(),

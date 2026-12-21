@@ -3,12 +3,13 @@
 namespace Database\Factories;
 
 use App\Models\Merchant;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
- * @extends AccountFactory<Merchant>
+ * @extends Factory<Merchant>
  */
-class MerchantFactory extends AccountFactory
+class MerchantFactory extends Factory
 {
     protected $model = Merchant::class;
 
@@ -20,9 +21,8 @@ class MerchantFactory extends AccountFactory
         $name = fake()->unique()->company();
 
         return [
-            ...parent::definition(),
+            'key' => Str::slug($name).'-'.fake()->unique()->numerify('###'),
             'name' => $name,
-            'slug' => Str::slug($name).'-'.fake()->unique()->numerify('###'),
         ];
     }
 }

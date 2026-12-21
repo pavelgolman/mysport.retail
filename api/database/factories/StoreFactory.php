@@ -1,0 +1,27 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Merchant;
+use App\Models\Store;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Store>
+ */
+class StoreFactory extends Factory
+{
+    protected $model = Store::class;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'merchant_id' => Merchant::factory(),
+            'domain' => fake()->unique()->domainName(),
+            'name' => fake()->company(),
+        ];
+    }
+}

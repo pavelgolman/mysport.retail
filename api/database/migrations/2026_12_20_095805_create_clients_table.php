@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('clients', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('merchant_id')->constrained('merchants')->restrictOnDelete();
             $table->string('name');
             $table->string('email')->unique();
             $table->string('phone', 32)->nullable();

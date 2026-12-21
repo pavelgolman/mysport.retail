@@ -6,17 +6,45 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 
 Сейчас база — SQLite. Миграции написаны на Laravel Schema без SQLite-специфики, чтобы позже переключить `DB_CONNECTION=pgsql`.
 
+## Мерчанты
+
+Таблица `merchants`: `id`, `key`, `name`. Это арендатор, не аккаунт.
+
+У каждого мерчанта есть `merchant_settings`: `host_promo`, `host_shop`.
+
+Все сущности кроме `admins` привязаны к мерчанту через `merchant_id`:
+
+- `merchant_users` — вход в область `/api/merchant`
+- `clients`
+- `managers`
+- `cashiers`
+- `stores` — магазины мерчанта (`id`, `domain`, `name`)
+
+Один мерчант может иметь много магазинов.
+
+Список, создание, правка и удаление мерчантов:
+
+```bash
+php artisan merchants
+php artisan merchants list
+php artisan merchants create --key=demo-store --name="Demo Store"
+php artisan merchants update 1 --name="New Name"
+php artisan merchants delete 1
+```
+
+Удалить мерчанта можно только если к нему не привязаны аккаунты и магазины.
+
 ## Области
 
 | Prefix | Table | Model | Routes |
 | --- | --- | --- | --- |
 | `/api/admin` | `admins` | `Admin` | `routes/api/admin.php` |
 | `/api/client` | `clients` | `Client` | `routes/api/client.php` |
-| `/api/merchant` | `merchants` | `Merchant` | `routes/api/merchant.php` |
+| `/api/merchant` | `merchant_users` | `MerchantUser` | `routes/api/merchant.php` |
 | `/api/manager` | `managers` | `Manager` | `routes/api/manager.php` |
 | `/api/cashier` | `cashiers` | `Cashier` | `routes/api/cashier.php` |
 
-`managers` и `cashiers` принадлежат мерчанту через `merchant_id`.
+Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`.
 
 ## Auth
 
@@ -28,10 +56,20 @@ GET  /api/{area}/auth/me
 GET  /api/{area}/dashboard
 ```
 
-Клиент может зарегистрироваться:
+Клиент может зарегистрироваться только внутри мерчанта:
 
 ```http
 POST /api/client/auth/register
+```
+
+```json
+{
+  "merchant_key": "demo-store",
+  "name": "Client",
+  "email": "client@mysport.local",
+  "password": "password",
+  "password_confirmation": "password"
+}
 ```
 
 Login:
@@ -69,6 +107,8 @@ php artisan serve
 - `merchant@mysport.local`
 - `manager@mysport.local`
 - `cashier@mysport.local`
+
+Демо-мерчант: `demo-store`.
 
 ## PostgreSQL позже
 

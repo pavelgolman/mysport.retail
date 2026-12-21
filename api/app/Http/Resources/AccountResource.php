@@ -18,7 +18,7 @@ class AccountResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status->value,
-            'slug' => $this->when(isset($this->slug), $this->slug),
+            'merchant_id' => $this->when(isset($this->merchant_id), $this->merchant_id),
             'merchant' => MerchantResource::make($this->whenLoaded('merchant')),
             'email_verified_at' => $this->email_verified_at,
             'created_at' => $this->created_at,

@@ -18,17 +18,6 @@ class Cashier extends Account
         return 'cashier';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function getJWTCustomClaims(): array
-    {
-        return [
-            ...parent::getJWTCustomClaims(),
-            'merchant_id' => $this->merchant_id,
-        ];
-    }
-
     public function merchant(): BelongsTo
     {
         return $this->belongsTo(Merchant::class);

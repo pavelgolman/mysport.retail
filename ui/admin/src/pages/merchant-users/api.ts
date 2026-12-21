@@ -1,0 +1,47 @@
+import type { MerchantUser, Paginated } from '../../types.ts'
+import { adminApi } from '../../services/adminApi.ts'
+
+export type MerchantUserPayload = {
+  merchant_id: number
+  name: string
+  email: string
+  phone?: string | null
+  status?: 'active' | 'blocked'
+  password?: string
+}
+
+export const merchantUsersApi = adminApi.injectEndpoints({
+  endpoints: (build) => ({
+    getMerchantUsers: build.query<
+      Paginated<MerchantUser>,
+      { page?: number; limit?: number; q?: string; merchant_id?: number }
+    >({
+      query: (params) => ({ url: '/merchant-users', params }),
+      providesTags: ['MerchantUsers'],
+    }),
+    getMerchantUser: build.query<MerchantUser, number | string>({
+      query: (id) => `/merchant-users/${id}`,
+      providesTags: ['MerchantUsers'],
+    }),
+    createMerchantUser: build.mutation<MerchantUser, MerchantUserPayload>({
+      query: (body) => ({ url: '/merchant-users', method: 'POST', body }),
+      invalidatesTags: ['MerchantUsers'],
+    }),
+    updateMerchantUser: build.mutation<MerchantUser, MerchantUserPayload & { id: number }>({
+      query: ({ id, ...body }) => ({ url: `/merchant-users/${id}`, method: 'PUT', body }),
+      invalidatesTags: ['MerchantUsers'],
+    }),
+    deleteMerchantUser: build.mutation<void, number>({
+      query: (id) => ({ url: `/merchant-users/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['MerchantUsers'],
+    }),
+  }),
+})
+
+export const {
+  useGetMerchantUsersQuery,
+  useGetMerchantUserQuery,
+  useCreateMerchantUserMutation,
+  useUpdateMerchantUserMutation,
+  useDeleteMerchantUserMutation,
+} = merchantUsersApi

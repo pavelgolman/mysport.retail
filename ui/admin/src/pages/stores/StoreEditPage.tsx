@@ -1,0 +1,99 @@
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import { Button, CircularProgress, Stack, TextField, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import MerchantSelect from '../../components/MerchantSelect.tsx'
+import { useFeedback } from '../../components/ui/Feedback.tsx'
+import { PageContainer, Surface } from '../../components/ui/Surface.tsx'
+import { useT } from '../../i18n/index.ts'
+import { errorText } from '../../lib/http.ts'
+import { useCreateStoreMutation, useGetStoreQuery, useUpdateStoreMutation } from './api.ts'
+
+export default function StoreEditPage() {
+  const { t } = useT()
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { toast } = useFeedback()
+  const isEdit = Boolean(id)
+
+  const { data: store = null, isFetching: loading, error } = useGetStoreQuery(id!, { skip: !id })
+  const [createStore] = useCreateStoreMutation()
+  const [updateStore] = useUpdateStoreMutation()
+
+  const [merchantId, setMerchantId] = useState<number | ''>('')
+  const [domain, setDomain] = useState('')
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const title = isEdit ? t('admin.stores.edit') : t('admin.stores.new')
+
+  useEffect(() => {
+    document.title = title
+  }, [title])
+
+  useEffect(() => {
+    if (error) toast(errorText(error, t('app.common.error')), 'error')
+  }, [error, t, toast])
+
+  useEffect(() => {
+    setMerchantId(store?.merchant_id || '')
+    setDomain(store?.domain || '')
+    setName(store?.name || '')
+  }, [store])
+
+  const submit = async () => {
+    if (!merchantId) return
+    setSaving(true)
+    try {
+      const payload = {
+        merchant_id: merchantId,
+        domain: domain.trim(),
+        name: name.trim(),
+      }
+      const saved = isEdit
+        ? await updateStore({ id: Number(id), ...payload }).unwrap()
+        : await createStore(payload).unwrap()
+      toast(t('app.common.saved'), 'success')
+      if (!isEdit && saved.id) navigate(`/stores/edit/${saved.id}`, { replace: true })
+    } catch (err) {
+      toast(errorText(err, t('app.common.error')), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <PageContainer>
+      <Stack spacing={2}>
+        <Button component={RouterLink} to="/stores" startIcon={<ArrowBackRoundedIcon />} sx={{ alignSelf: 'flex-start' }}>
+          {t('admin.actions.back')}
+        </Button>
+        <Typography variant="h5" sx={{ fontWeight: 800 }}>
+          {title}
+        </Typography>
+        <Surface sx={{ p: { xs: 2, sm: 3 } }}>
+          {loading && isEdit && !store ? (
+            <CircularProgress />
+          ) : (
+            <Stack spacing={2.5} maxWidth={560}>
+              <MerchantSelect
+                label={t('admin.stores.merchant')}
+                value={merchantId}
+                onChange={setMerchantId}
+              />
+              <TextField label={t('admin.stores.domain')} value={domain} onChange={(e) => setDomain(e.target.value)} required />
+              <TextField label={t('admin.stores.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+              <Button
+                variant="contained"
+                onClick={() => void submit()}
+                disabled={saving || !merchantId || !domain.trim() || !name.trim()}
+              >
+                {saving ? <CircularProgress size={22} color="inherit" /> : t('admin.actions.save')}
+              </Button>
+            </Stack>
+          )}
+        </Surface>
+      </Stack>
+    </PageContainer>
+  )
+}

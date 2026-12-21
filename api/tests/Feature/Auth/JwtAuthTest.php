@@ -7,6 +7,7 @@ use App\Models\Cashier;
 use App\Models\Client;
 use App\Models\Manager;
 use App\Models\Merchant;
+use App\Models\MerchantUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,10 +44,10 @@ class JwtAuthTest extends TestCase
 
     public function test_login_uses_only_the_area_table(): void
     {
-        $merchant = Merchant::factory()->create();
+        $merchantUser = MerchantUser::factory()->create();
 
         $this->postJson('/api/admin/auth/login', [
-            'email' => $merchant->email,
+            'email' => $merchantUser->email,
             'password' => 'password',
         ])->assertUnauthorized();
     }
@@ -69,7 +70,10 @@ class JwtAuthTest extends TestCase
 
     public function test_client_can_register_and_receive_jwt(): void
     {
+        $merchant = Merchant::factory()->create(['key' => 'demo-store']);
+
         $response = $this->postJson('/api/client/auth/register', [
+            'merchant_key' => $merchant->key,
             'name' => 'New Client',
             'email' => 'new-client@mysport.local',
             'password' => 'password',
@@ -78,10 +82,12 @@ class JwtAuthTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonMissingPath('user.role')
+            ->assertJsonPath('user.merchant_id', $merchant->id)
             ->assertJsonStructure(['access_token']);
 
         $this->assertDatabaseHas('clients', [
             'email' => 'new-client@mysport.local',
+            'merchant_id' => $merchant->id,
         ]);
     }
 
@@ -121,7 +127,7 @@ class JwtAuthTest extends TestCase
     }
 
     /**
-     * @return array<string, Admin|Client|Merchant|Manager|Cashier>
+     * @return array<string, Admin|Client|MerchantUser|Manager|Cashier>
      */
     private function accounts(): array
     {
@@ -129,8 +135,8 @@ class JwtAuthTest extends TestCase
 
         return [
             'admin' => Admin::factory()->create(),
-            'client' => Client::factory()->create(),
-            'merchant' => $merchant,
+            'client' => Client::factory()->create(['merchant_id' => $merchant->id]),
+            'merchant' => MerchantUser::factory()->create(['merchant_id' => $merchant->id]),
             'manager' => Manager::factory()->create(['merchant_id' => $merchant->id]),
             'cashier' => Cashier::factory()->create(['merchant_id' => $merchant->id]),
         ];

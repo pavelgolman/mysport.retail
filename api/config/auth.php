@@ -4,7 +4,7 @@ use App\Models\Admin;
 use App\Models\Cashier;
 use App\Models\Client;
 use App\Models\Manager;
-use App\Models\Merchant;
+use App\Models\MerchantUser;
 
 return [
 
@@ -24,7 +24,7 @@ return [
         ],
         'merchant' => [
             'driver' => 'jwt',
-            'provider' => 'merchants',
+            'provider' => 'merchant_users',
         ],
         'manager' => [
             'driver' => 'jwt',
@@ -45,9 +45,9 @@ return [
             'driver' => 'eloquent',
             'model' => Client::class,
         ],
-        'merchants' => [
+        'merchant_users' => [
             'driver' => 'eloquent',
-            'model' => Merchant::class,
+            'model' => MerchantUser::class,
         ],
         'managers' => [
             'driver' => 'eloquent',

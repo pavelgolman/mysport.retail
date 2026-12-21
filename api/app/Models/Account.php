@@ -34,9 +34,15 @@ abstract class Account extends Authenticatable implements JWTSubject
      */
     public function getJWTCustomClaims(): array
     {
-        return [
+        $claims = [
             'area' => $this->authArea(),
         ];
+
+        if ($this->merchant_id !== null) {
+            $claims['merchant_id'] = $this->merchant_id;
+        }
+
+        return $claims;
     }
 
     abstract public function authArea(): string;

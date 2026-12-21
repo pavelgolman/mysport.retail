@@ -14,9 +14,9 @@ class MerchantResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'key' => $this->key,
             'name' => $this->name,
-            'slug' => $this->slug,
-            'status' => $this->status->value,
+            'settings' => MerchantSettingsResource::make($this->whenLoaded('settings')),
         ];
     }
 }
