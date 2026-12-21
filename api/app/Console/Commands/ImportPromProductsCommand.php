@@ -81,17 +81,19 @@ class ImportPromProductsCommand extends Command
         $this->newLine(2);
 
         $this->table(
-            ['Total', 'Created', 'Updated', 'Photos', 'Received', 'Warehouse'],
+            ['Total', 'Created', 'Updated', 'Photos', 'Received', 'Skipped', 'Failed', 'Warehouse'],
             [[
                 $result['total'],
                 $result['created'],
                 $result['updated'],
                 $result['photos'],
                 $result['received'],
+                $result['skipped'],
+                $result['failed'],
                 $result['warehouse_id'],
             ]],
         );
 
-        return self::SUCCESS;
+        return $result['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

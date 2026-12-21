@@ -9,8 +9,10 @@ use App\Models\ProductStock;
 use App\Models\Store;
 use App\Models\Warehouse;
 use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class PromProductImporter
 {
@@ -18,7 +20,7 @@ class PromProductImporter
 
     /**
      * @param  callable(int, int): void|null  $progress
-     * @return array{created: int, updated: int, photos: int, received: int, total: int, warehouse_id: int}
+     * @return array{created: int, updated: int, photos: int, received: int, skipped: int, failed: int, total: int, warehouse_id: int}
      */
     public function import(
         Store $store,
@@ -44,12 +46,35 @@ class PromProductImporter
         $updated = 0;
         $photos = 0;
         $received = 0;
+        $skipped = 0;
+        $failed = 0;
         $done = 0;
         $total = count($urls);
+        $complete = $this->completeExternalIds($store, $warehouse, $stockQuantity, $refreshPhotos);
 
         foreach (array_chunk($urls, 8) as $chunk) {
-            $responses = Http::pool(function (Pool $pool) use ($chunk) {
-                foreach ($chunk as $url) {
+            $pending = [];
+
+            foreach ($chunk as $url) {
+                $externalId = $this->productId($url);
+
+                if ($externalId !== null && isset($complete[$externalId])) {
+                    $skipped++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
+                }
+
+                $pending[] = $url;
+            }
+
+            if ($pending === []) {
+                continue;
+            }
+
+            $responses = Http::pool(function (Pool $pool) use ($pending) {
+                foreach ($pending as $url) {
                     $pool->as($url)
                         ->withHeaders(['User-Agent' => self::USER_AGENT])
                         ->timeout(40)
@@ -58,11 +83,15 @@ class PromProductImporter
                 }
             });
 
-            foreach ($chunk as $url) {
-                $response = $responses[$url] ?? null;
+            foreach ($pending as $url) {
+                $response = $this->resolveResponse($responses[$url] ?? null, $url);
 
-                if ($response === null || $response->failed()) {
-                    throw new RuntimeException("Failed to load Prom product page {$url}.");
+                if ($response === null) {
+                    $failed++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
                 }
 
                 $node = $this->parseProductPage($url, $response->body());
@@ -114,9 +143,52 @@ class PromProductImporter
             'updated' => $updated,
             'photos' => $photos,
             'received' => $received,
+            'skipped' => $skipped,
+            'failed' => $failed,
             'total' => $total,
             'warehouse_id' => $warehouse->id,
         ];
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function completeExternalIds(Store $store, Warehouse $warehouse, int $stockQuantity, bool $refreshPhotos): array
+    {
+        if ($refreshPhotos) {
+            return [];
+        }
+
+        $ids = Product::query()
+            ->where('store_id', $store->id)
+            ->whereNotNull('external_id')
+            ->whereNotNull('main_media_id')
+            ->whereHas('stocks', function ($query) use ($warehouse, $stockQuantity): void {
+                $query->where('warehouse_id', $warehouse->id)
+                    ->where('quantity', $stockQuantity)
+                    ->where('left', $stockQuantity);
+            })
+            ->pluck('external_id');
+
+        return array_fill_keys($ids->all(), true);
+    }
+
+    private function resolveResponse(mixed $response, string $url): ?Response
+    {
+        if ($response instanceof Response && $response->successful()) {
+            return $response;
+        }
+
+        try {
+            $retry = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                ->timeout(40)
+                ->retry(2, 400)
+                ->get($url);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $retry->successful() ? $retry : null;
     }
 
     private function warehouse(Store $store, string $name): Warehouse

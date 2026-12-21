@@ -5,8 +5,10 @@ namespace App\Services\Prom;
 use App\Models\Category;
 use App\Models\Store;
 use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class PromCategoryImporter
 {
@@ -140,9 +142,9 @@ class PromCategoryImporter
             });
 
             foreach ($chunk as $url) {
-                $response = $responses[$url] ?? null;
+                $response = $this->resolveResponse($responses[$url] ?? null, $url);
 
-                if ($response === null || $response->failed()) {
+                if ($response === null) {
                     throw new RuntimeException("Failed to load Prom category page {$url}.");
                 }
 
@@ -278,6 +280,24 @@ class PromCategoryImporter
         }
 
         $category->forceFill(['main_media_id' => $media->id])->save();
+    }
+
+    private function resolveResponse(mixed $response, string $url): ?Response
+    {
+        if ($response instanceof Response && $response->successful()) {
+            return $response;
+        }
+
+        try {
+            $retry = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                ->timeout(40)
+                ->retry(2, 400)
+                ->get($url);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $retry->successful() ? $retry : null;
     }
 
     private function get(string $url): string
