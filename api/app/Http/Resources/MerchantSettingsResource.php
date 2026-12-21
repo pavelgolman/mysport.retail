@@ -14,7 +14,6 @@ class MerchantSettingsResource extends JsonResource
     {
         return [
             'host_promo' => $this->host_promo,
-            'host_shop' => $this->host_shop,
             'currency' => $this->currency ?: 'UAH',
         ];
     }

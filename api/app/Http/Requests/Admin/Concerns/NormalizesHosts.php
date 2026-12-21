@@ -14,7 +14,7 @@ trait NormalizesHosts
             return;
         }
 
-        foreach (['host_promo', 'host_shop'] as $field) {
+        foreach (['host_promo'] as $field) {
             if (! array_key_exists($field, $settings)) {
                 continue;
             }

@@ -13,7 +13,6 @@ const ua = {
       key: 'Ключ',
       name: 'Назва',
       host_promo: 'Host promo',
-      host_shop: 'Host shop',
       empty: 'Мерчантів ще немає',
       new: 'Новий мерчант',
       edit: 'Редагувати мерчанта',

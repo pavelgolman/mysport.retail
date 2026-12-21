@@ -135,7 +135,6 @@ export default function MerchantsPage() {
                       <TableCell>{t('admin.merchants.key')}</TableCell>
                       <TableCell>{t('admin.merchants.name')}</TableCell>
                       <TableCell>{t('admin.merchants.host_promo')}</TableCell>
-                      <TableCell>{t('admin.merchants.host_shop')}</TableCell>
                       <TableCell align="right" sx={{ width: 56 }} />
                     </TableRow>
                   </TableHead>
@@ -154,7 +153,6 @@ export default function MerchantsPage() {
                           </Typography>
                         </TableCell>
                         <TableCell>{row.settings?.host_promo || '—'}</TableCell>
-                        <TableCell>{row.settings?.host_shop || '—'}</TableCell>
                         <TableCell align="right">
                           <IconButton
                             size="small"

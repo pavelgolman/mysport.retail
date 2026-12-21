@@ -41,7 +41,6 @@ class DemoAccountsSeeder extends Seeder
             ['merchant_id' => $merchant->id],
             [
                 'host_promo' => 'promo.mysport.local',
-                'host_shop' => 'demo.mysport.local',
                 'currency' => 'UAH',
             ],
         );

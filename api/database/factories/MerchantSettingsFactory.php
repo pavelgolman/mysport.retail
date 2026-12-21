@@ -25,7 +25,6 @@ class MerchantSettingsFactory extends Factory
         return [
             'merchant_id' => $merchantId,
             'host_promo' => fake()->unique()->domainName(),
-            'host_shop' => fake()->unique()->domainName(),
             'currency' => 'UAH',
         ];
     }

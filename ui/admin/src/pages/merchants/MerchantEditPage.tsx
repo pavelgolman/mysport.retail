@@ -31,7 +31,6 @@ export default function MerchantEditPage() {
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
   const [hostPromo, setHostPromo] = useState('')
-  const [hostShop, setHostShop] = useState('')
   const [saving, setSaving] = useState(false)
 
   const title = isEdit ? t('admin.merchants.edit') : t('admin.merchants.new')
@@ -48,7 +47,6 @@ export default function MerchantEditPage() {
     setKey(merchant?.key || '')
     setName(merchant?.name || '')
     setHostPromo(merchant?.settings?.host_promo || '')
-    setHostShop(merchant?.settings?.host_shop || '')
   }, [merchant])
 
   const submit = async () => {
@@ -59,7 +57,6 @@ export default function MerchantEditPage() {
         name: name.trim(),
         settings: {
           host_promo: hostPromo.trim() || null,
-          host_shop: hostShop.trim() || null,
         },
       }
       const saved = isEdit
@@ -95,12 +92,6 @@ export default function MerchantEditPage() {
                 value={hostPromo}
                 onChange={(e) => setHostPromo(e.target.value)}
                 placeholder="promo.example.com"
-              />
-              <TextField
-                label={t('admin.merchants.host_shop')}
-                value={hostShop}
-                onChange={(e) => setHostShop(e.target.value)}
-                placeholder="shop.example.com"
               />
               <Button variant="contained" onClick={() => void submit()} disabled={saving || !key.trim() || !name.trim()}>
                 {saving ? <CircularProgress size={22} color="inherit" /> : t('admin.actions.save')}

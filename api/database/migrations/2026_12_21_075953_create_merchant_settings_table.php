@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('merchant_settings', function (Blueprint $table) {
             $table->foreignId('merchant_id')->primary()->constrained('merchants')->cascadeOnDelete();
             $table->string('host_promo')->nullable()->unique();
-            $table->string('host_shop')->nullable()->unique();
         });
     }
 

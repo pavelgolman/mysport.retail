@@ -3,7 +3,7 @@
 Адмінка платформи (Vite + React + MUI), оболонка скопійована з `mysport.events/ui/manager-modern`.
 
 - `/login` — JWT адміна (`POST /api/admin/auth/login`)
-- `/merchants` — CRUD мерчантів і settings (`host_promo`, `host_shop`)
+- `/merchants` — CRUD мерчантів і settings (`host_promo`)
 - `/stores` — CRUD магазинів
 - `/merchant-users` — CRUD користувачів мерчантів
 

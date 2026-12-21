@@ -34,7 +34,6 @@ class UpdateMerchantRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'settings' => ['sometimes', 'array'],
             'settings.host_promo' => $this->hostRules('host_promo', $merchant->id),
-            'settings.host_shop' => $this->hostRules('host_shop', $merchant->id),
         ];
     }
 }

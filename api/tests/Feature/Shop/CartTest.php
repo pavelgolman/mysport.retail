@@ -105,7 +105,6 @@ class CartTest extends TestCase
     private function shopStore(string $host): array
     {
         $merchant = Merchant::factory()->create();
-        $merchant->settings()->update(['host_shop' => $host]);
         $store = Store::factory()->create([
             'merchant_id' => $merchant->id,
             'domain' => $host,

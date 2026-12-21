@@ -27,21 +27,18 @@ class MerchantCrudTest extends TestCase
             'name' => 'Acme Shop',
             'settings' => [
                 'host_promo' => 'Promo.Acme.Test',
-                'host_shop' => 'shop.acme.test',
             ],
         ]);
 
         $create->assertCreated()
             ->assertJsonPath('key', 'acme-shop')
-            ->assertJsonPath('settings.host_promo', 'promo.acme.test')
-            ->assertJsonPath('settings.host_shop', 'shop.acme.test');
+            ->assertJsonPath('settings.host_promo', 'promo.acme.test');
 
         $id = $create->json('id');
 
         $this->assertDatabaseHas('merchant_settings', [
             'merchant_id' => $id,
             'host_promo' => 'promo.acme.test',
-            'host_shop' => 'shop.acme.test',
         ]);
 
         $this->withToken($token)
@@ -60,13 +57,12 @@ class MerchantCrudTest extends TestCase
                 'key' => 'acme-shop',
                 'name' => 'Acme Updated',
                 'settings' => [
-                    'host_promo' => 'promo.acme.test',
-                    'host_shop' => '',
+                    'host_promo' => '',
                 ],
             ])
             ->assertOk()
             ->assertJsonPath('name', 'Acme Updated')
-            ->assertJsonPath('settings.host_shop', null);
+            ->assertJsonPath('settings.host_promo', null);
 
         $this->withToken($token)
             ->deleteJson("/api/admin/merchants/{$id}")
@@ -82,7 +78,6 @@ class MerchantCrudTest extends TestCase
         $merchant = Merchant::factory()->create();
         $merchant->settings()->update([
             'host_promo' => 'promo.taken.test',
-            'host_shop' => 'shop.taken.test',
         ]);
 
         $this->withToken($token)->postJson('/api/admin/merchants', [

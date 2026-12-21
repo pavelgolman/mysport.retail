@@ -16,7 +16,6 @@ export type MediaItem = {
 
 export type MerchantSettings = {
   host_promo?: string | null
-  host_shop?: string | null
 }
 
 export type Merchant = {

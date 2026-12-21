@@ -6,7 +6,6 @@ export type MerchantPayload = {
   name: string
   settings: {
     host_promo?: string | null
-    host_shop?: string | null
   }
 }
 

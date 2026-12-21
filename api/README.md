@@ -10,7 +10,7 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 
 Таблица `merchants`: `id`, `key`, `name`. Это арендатор, не аккаунт.
 
-У каждого мерчанта есть `merchant_settings`: `host_promo`, `host_shop`, `currency` (по умолчанию `UAH`). Контент промо-сайта хранится отдельно в `merchant_sites` (`merchant_id`, `content` JSON).
+У каждого мерчанта есть `merchant_settings`: `host_promo`, `currency` (по умолчанию `UAH`). Контент промо-сайта хранится отдельно в `merchant_sites` (`merchant_id`, `content` JSON).
 
 Покупатели витрины — `customers`: email уникален только внутри мерчанта. Гость и авторизованный покупатель получают JWT (`Authorization: Bearer`). Корзина, wishlist и compare принадлежат customer.
 
@@ -52,7 +52,7 @@ php artisan merchants delete 1
 
 Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Мерчант определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `merchant_settings.host_promo`.
 
-Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Мерчант определяется по `Referer`/`Origin` и `merchant_settings.host_shop` (запасной вариант — `stores.domain`). `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
+Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Магазин определяется по `Referer`/`Origin` и `stores.domain`. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
 
 Импорт дерева категорий и фото с Prom.ua:
 

@@ -20,7 +20,7 @@ class BootstrapController extends Controller
         $logo = $merchant->getFirstMedia('logo');
 
         return response()->json([
-            'host' => $shop->settings->host_shop ?: $shop->store->domain,
+            'host' => $shop->store->domain,
             'locale' => 'uk',
             'currency' => $shop->currency(),
             'currency_label' => 'грн',
