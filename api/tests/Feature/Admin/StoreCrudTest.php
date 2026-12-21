@@ -25,10 +25,7 @@ class StoreCrudTest extends TestCase
             'name' => 'Main Store',
             'contacts' => [
                 'phone_display' => '050 111 22 33',
-                'phone_tel' => '+380501112233',
                 'email' => 'shop@example.test',
-                'address' => 'Demo street 1',
-                'hours' => '10:00 - 18:00',
             ],
         ]);
 
@@ -36,15 +33,14 @@ class StoreCrudTest extends TestCase
             ->assertJsonPath('domain', 'shop.example.test')
             ->assertJsonPath('landing_domain', 'promo.example.test')
             ->assertJsonPath('merchant_id', $merchant->id)
-            ->assertJsonPath('contacts.phone_display', '050 111 22 33');
+            ->assertJsonPath('contacts.phone_display', '');
 
         $id = $create->json('id');
 
         $this->assertDatabaseHas('store_contacts', [
             'store_id' => $id,
-            'phone_display' => '050 111 22 33',
-            'email' => 'shop@example.test',
         ]);
+        $this->assertNull(Store::query()->findOrFail($id)->contact?->phone_display);
 
         $this->withToken($token)
             ->getJson('/api/admin/stores?merchant_id='.$merchant->id)
@@ -65,14 +61,12 @@ class StoreCrudTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('name', 'Updated Store')
-            ->assertJsonPath('contacts.phone_display', '050 000 00 00')
-            ->assertJsonPath('contacts.address', 'Updated street');
+            ->assertJsonPath('contacts.phone_display', '');
 
         $this->assertDatabaseHas('store_contacts', [
             'store_id' => $id,
-            'phone_display' => '050 000 00 00',
-            'address' => 'Updated street',
         ]);
+        $this->assertNull(Store::query()->findOrFail($id)->contact?->phone_display);
 
         $this->withToken($token)
             ->deleteJson("/api/admin/stores/{$id}")

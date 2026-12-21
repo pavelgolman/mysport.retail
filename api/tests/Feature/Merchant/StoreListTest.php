@@ -47,9 +47,14 @@ class StoreListTest extends TestCase
                 ],
             ])
             ->assertOk()
-            ->assertJsonPath('landing_domain', 'promo.demo.test')
+            ->assertJsonPath('landing_domain', $store->landing_domain)
             ->assertJsonPath('contacts.phone_display', '050 111 22 33')
             ->assertJsonPath('contacts.email', 'shop@demo.test');
+
+        $this->assertDatabaseHas('stores', [
+            'id' => $store->id,
+            'landing_domain' => $store->landing_domain,
+        ]);
     }
 
     public function test_merchant_cannot_update_another_store(): void

@@ -1,4 +1,4 @@
-import type { Paginated, Store, StoreContacts } from '../../types.ts'
+import type { Paginated, Store } from '../../types.ts'
 import { adminApi } from '../../services/adminApi.ts'
 
 export type StorePayload = {
@@ -6,7 +6,6 @@ export type StorePayload = {
   domain: string
   landing_domain?: string | null
   name: string
-  contacts?: StoreContacts
 }
 
 export const storesApi = adminApi.injectEndpoints({

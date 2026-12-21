@@ -68,7 +68,6 @@ const ua = {
     },
     storeSettings: {
       title: 'Магазин',
-      landing_domain: 'Домен лендінгу',
       contacts: 'Контакти',
       phone_display: 'Телефон на сайті',
       phone_tel: 'Телефон для дзвінка',

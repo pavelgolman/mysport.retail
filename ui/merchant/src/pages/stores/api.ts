@@ -11,7 +11,7 @@ export const storesApi = merchantApi.injectEndpoints({
       query: (id) => `/stores/${id}`,
       providesTags: ['Stores'],
     }),
-    updateStore: build.mutation<Store, { id: number; landing_domain?: string | null; contacts?: StoreContacts }>({
+    updateStore: build.mutation<Store, { id: number; contacts?: StoreContacts }>({
       query: ({ id, ...body }) => ({ url: `/stores/${id}`, method: 'PUT', body }),
       invalidatesTags: ['Stores'],
     }),

@@ -25,7 +25,6 @@ export default function StorePage() {
   const { storeId } = useStore()
   const { data: store = null, isFetching, error } = useGetStoreQuery(storeId!, { skip: !storeId })
   const [updateStore] = useUpdateStoreMutation()
-  const [landingDomain, setLandingDomain] = useState('')
   const [contacts, setContacts] = useState<StoreContacts>(emptyContacts)
   const [saving, setSaving] = useState(false)
 
@@ -40,7 +39,6 @@ export default function StorePage() {
   }, [error, t, toast])
 
   useEffect(() => {
-    setLandingDomain(store?.landing_domain || '')
     setContacts({ ...emptyContacts(), ...(store?.contacts || {}) })
   }, [store])
 
@@ -50,10 +48,8 @@ export default function StorePage() {
     try {
       const saved = await updateStore({
         id: storeId,
-        landing_domain: landingDomain.trim() || null,
         contacts,
       }).unwrap()
-      setLandingDomain(saved.landing_domain || '')
       setContacts({ ...emptyContacts(), ...(saved.contacts || {}) })
       toast(t('app.common.saved'), 'success')
     } catch (err) {
@@ -81,12 +77,6 @@ export default function StorePage() {
             <CircularProgress />
           ) : (
             <Stack spacing={2.5} maxWidth={560}>
-              <TextField
-                label={t('merchant.storeSettings.landing_domain')}
-                value={landingDomain}
-                onChange={(e) => setLandingDomain(e.target.value)}
-                placeholder="promo.example.com"
-              />
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                 {t('merchant.storeSettings.contacts')}
               </Typography>

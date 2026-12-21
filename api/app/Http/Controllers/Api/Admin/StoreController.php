@@ -40,12 +40,7 @@ class StoreController extends Controller
 
     public function store(StoreStoreRequest $request): JsonResponse
     {
-        $payload = $request->validated();
-        $contacts = $payload['contacts'] ?? null;
-        unset($payload['contacts']);
-
-        $store = Store::query()->create($payload);
-        $store->saveContacts($contacts);
+        $store = Store::query()->create($request->validated());
 
         return StoreResource::make($store->load(['merchant.media', 'media', 'contact']))
             ->response()
@@ -59,16 +54,7 @@ class StoreController extends Controller
 
     public function update(UpdateStoreRequest $request, Store $store): StoreResource
     {
-        $payload = $request->validated();
-        $contacts = $payload['contacts'] ?? null;
-        $hasContacts = array_key_exists('contacts', $payload);
-        unset($payload['contacts']);
-
-        $store->update($payload);
-
-        if ($hasContacts) {
-            $store->saveContacts($contacts);
-        }
+        $store->update($request->validated());
 
         return StoreResource::make($store->refresh()->load(['merchant.media', 'media', 'contact']));
     }
