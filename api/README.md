@@ -53,7 +53,7 @@ php artisan merchants delete 1
 
 Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Магазин определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `stores.landing_domain`. Телефон, адрес и график в ответе берутся из `store_contacts`.
 
-Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Магазин определяется по `Referer`/`Origin` и `stores.domain`. Тема витрины хранится в `stores.theme` (сейчас `nest`) и отдаётся в bootstrap. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
+Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Магазин определяется по `Referer`/`Origin` и `stores.domain`. Тема витрины хранится в `stores.theme` (`nest`, `evara` или `hanne`) и отдаётся в bootstrap. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
 
 Импорт дерева категорий и фото с Prom.ua:
 

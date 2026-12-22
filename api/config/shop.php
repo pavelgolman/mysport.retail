@@ -2,5 +2,5 @@
 
 return [
     'default_theme' => 'nest',
-    'themes' => ['nest'],
+    'themes' => ['nest', 'evara', 'hanne'],
 ];

@@ -103,6 +103,22 @@ class StoreCrudTest extends TestCase
             'name' => 'Unknown theme',
             'theme' => 'unknown',
         ])->assertUnprocessable();
+
+        $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $merchant->id,
+            'domain' => 'evara.example.test',
+            'name' => 'Evara theme',
+            'theme' => 'evara',
+        ])->assertCreated()
+            ->assertJsonPath('theme', 'evara');
+
+        $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $merchant->id,
+            'domain' => 'hanne.example.test',
+            'name' => 'Hanne theme',
+            'theme' => 'hanne',
+        ])->assertCreated()
+            ->assertJsonPath('theme', 'hanne');
     }
 
     public function test_store_domain_must_be_unique(): void

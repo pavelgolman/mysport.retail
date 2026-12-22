@@ -16,7 +16,7 @@ import {
   useUploadStoreLogoMutation,
 } from './api.ts'
 
-const STORE_THEMES = ['nest'] as const
+const STORE_THEMES = ['nest', 'evara', 'hanne'] as const
 
 export default function StoreEditPage() {
   const { t } = useT()

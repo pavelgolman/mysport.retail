@@ -11,3 +11,4 @@ export type {
   ShopStock,
 } from './api/types'
 export { ShopProvider, useShop } from './ShopContext'
+export { ShopSpinner } from './ShopSpinner'

@@ -1,6 +1,6 @@
-import { StrictMode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { api, type ShopBootstrap } from '@mysport/store-core'
+import { api, ShopSpinner, type ShopBootstrap } from '@mysport/store-core'
 import { loadTheme } from './loadTheme'
 import './index.css'
 
@@ -10,17 +10,13 @@ function LoaderMessage({ text }: { text: string }) {
   return <div className="loader-page">{text}</div>
 }
 
-function renderMessage(text: string) {
+function render(node: ReactNode) {
   rootElement.replaceChildren()
-  createRoot(rootElement).render(
-    <StrictMode>
-      <LoaderMessage text={text} />
-    </StrictMode>,
-  )
+  createRoot(rootElement).render(<StrictMode>{node}</StrictMode>)
 }
 
 async function boot() {
-  renderMessage('Завантаження магазину…')
+  render(<ShopSpinner />)
 
   try {
     const bootstrap = await api<ShopBootstrap>('/api/shop', { auth: false })
@@ -29,7 +25,7 @@ async function boot() {
     rootElement.replaceChildren()
     await loadTheme(bootstrap.store.theme)
   } catch (error) {
-    renderMessage(error instanceof Error ? error.message : 'Shop error')
+    render(<LoaderMessage text={error instanceof Error ? error.message : 'Shop error'} />)
   }
 }
 

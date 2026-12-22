@@ -29,6 +29,8 @@ const ua = {
       theme: 'Тема вітрини',
       themes: {
         nest: 'Nest',
+        evara: 'Evara',
+        hanne: 'Hanne',
       },
       empty: 'Магазинів ще немає',
       new: 'Новий магазин',
