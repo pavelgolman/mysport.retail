@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLogo;
+use App\Support\ShopThemes;
 use App\Support\StoreContacts;
 use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name'])]
+#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name', 'theme'])]
 class Store extends Model implements HasMedia
 {
     /** @use HasFactory<StoreFactory> */
@@ -27,6 +28,10 @@ class Store extends Model implements HasMedia
 
     protected static function booted(): void
     {
+        static::creating(function (Store $store): void {
+            $store->theme = ShopThemes::resolve($store->theme);
+        });
+
         static::created(function (Store $store): void {
             $store->contact()->firstOrCreate([]);
         });

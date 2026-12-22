@@ -23,6 +23,7 @@ class StoreFactory extends Factory
             'domain' => fake()->unique()->domainName(),
             'landing_domain' => null,
             'name' => fake()->company(),
+            'theme' => 'nest',
         ];
     }
 }

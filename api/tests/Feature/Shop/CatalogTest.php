@@ -38,9 +38,21 @@ class CatalogTest extends TestCase
             ->assertJsonPath('currency', 'UAH')
             ->assertJsonPath('locale', 'uk')
             ->assertJsonPath('store.id', $store->id)
+            ->assertJsonPath('store.theme', 'nest')
             ->assertJsonPath('store.contacts.phone_display', '050 111 22 33')
             ->assertJsonPath('store.contacts.address', 'Demo street 1')
             ->assertJsonPath('merchant.id', $merchant->id);
+    }
+
+    public function test_bootstrap_falls_back_to_default_theme_when_store_theme_is_unknown(): void
+    {
+        [, $store] = $this->shopStore('shop.theme.test');
+        $store->forceFill(['theme' => 'unknown'])->save();
+
+        $this->withHeaders(['Referer' => 'https://shop.theme.test/'])
+            ->getJson('/api/shop')
+            ->assertOk()
+            ->assertJsonPath('store.theme', 'nest');
     }
 
     public function test_lists_only_active_products_of_the_resolved_store(): void

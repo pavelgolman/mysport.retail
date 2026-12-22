@@ -55,6 +55,7 @@ class DemoAccountsSeeder extends Seeder
             [
                 'domain' => '127.0.0.1',
                 'landing_domain' => 'promo.mysport.local',
+                'theme' => 'nest',
             ],
         );
 

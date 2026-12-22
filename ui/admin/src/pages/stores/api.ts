@@ -6,6 +6,7 @@ export type StorePayload = {
   domain: string
   landing_domain?: string | null
   name: string
+  theme: string
 }
 
 export const storesApi = adminApi.injectEndpoints({

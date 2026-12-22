@@ -1,5 +1,5 @@
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import { Button, CircularProgress, Stack, TextField, Typography } from '@mui/material'
+import { Button, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import LogoField from '../../components/LogoField.tsx'
@@ -15,6 +15,8 @@ import {
   useUpdateStoreMutation,
   useUploadStoreLogoMutation,
 } from './api.ts'
+
+const STORE_THEMES = ['nest'] as const
 
 export default function StoreEditPage() {
   const { t } = useT()
@@ -33,6 +35,7 @@ export default function StoreEditPage() {
   const [domain, setDomain] = useState('')
   const [landingDomain, setLandingDomain] = useState('')
   const [name, setName] = useState('')
+  const [theme, setTheme] = useState<(typeof STORE_THEMES)[number]>('nest')
   const [saving, setSaving] = useState(false)
 
   const title = isEdit ? t('admin.stores.edit') : t('admin.stores.new')
@@ -50,6 +53,7 @@ export default function StoreEditPage() {
     setDomain(store?.domain || '')
     setLandingDomain(store?.landing_domain || '')
     setName(store?.name || '')
+    setTheme(STORE_THEMES.find((key) => key === store?.theme) ?? 'nest')
   }, [store])
 
   const submit = async () => {
@@ -61,6 +65,7 @@ export default function StoreEditPage() {
         domain: domain.trim(),
         landing_domain: landingDomain.trim() || null,
         name: name.trim(),
+        theme,
       }
       const saved = isEdit
         ? await updateStore({ id: Number(id), ...payload }).unwrap()
@@ -101,6 +106,18 @@ export default function StoreEditPage() {
                 placeholder="promo.example.com"
               />
               <TextField label={t('admin.stores.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+              <TextField
+                select
+                label={t('admin.stores.theme')}
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as (typeof STORE_THEMES)[number])}
+              >
+                {STORE_THEMES.map((key) => (
+                  <MenuItem key={key} value={key}>
+                    {t(`admin.stores.themes.${key}`)}
+                  </MenuItem>
+                ))}
+              </TextField>
               <Button
                 variant="contained"
                 onClick={() => void submit()}

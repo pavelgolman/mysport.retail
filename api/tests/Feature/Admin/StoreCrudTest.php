@@ -33,6 +33,7 @@ class StoreCrudTest extends TestCase
             ->assertJsonPath('domain', 'shop.example.test')
             ->assertJsonPath('landing_domain', 'promo.example.test')
             ->assertJsonPath('merchant_id', $merchant->id)
+            ->assertJsonPath('theme', 'nest')
             ->assertJsonPath('contacts.phone_display', '');
 
         $id = $create->json('id');
@@ -54,6 +55,7 @@ class StoreCrudTest extends TestCase
                 'domain' => 'shop.example.test',
                 'landing_domain' => 'promo.example.test',
                 'name' => 'Updated Store',
+                'theme' => 'nest',
                 'contacts' => [
                     'phone_display' => '050 000 00 00',
                     'address' => 'Updated street',
@@ -61,6 +63,7 @@ class StoreCrudTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('name', 'Updated Store')
+            ->assertJsonPath('theme', 'nest')
             ->assertJsonPath('contacts.phone_display', '');
 
         $this->assertDatabaseHas('store_contacts', [
@@ -86,6 +89,19 @@ class StoreCrudTest extends TestCase
             'domain' => 'other.example.test',
             'landing_domain' => 'promo.taken.test',
             'name' => 'Duplicate landing',
+        ])->assertUnprocessable();
+    }
+
+    public function test_store_theme_must_be_allowed(): void
+    {
+        $token = $this->adminToken();
+        $merchant = Merchant::factory()->create();
+
+        $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $merchant->id,
+            'domain' => 'theme.example.test',
+            'name' => 'Unknown theme',
+            'theme' => 'unknown',
         ])->assertUnprocessable();
     }
 

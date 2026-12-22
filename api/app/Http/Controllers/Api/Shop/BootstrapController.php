@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Support\ShopCart;
 use App\Support\ShopContext;
 use App\Support\ShopCustomer;
+use App\Support\ShopThemes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -38,6 +39,7 @@ class BootstrapController extends Controller
                 'name' => $shop->store->name,
                 'domain' => $shop->store->domain,
                 'landing_domain' => $shop->store->landing_domain,
+                'theme' => ShopThemes::resolve($shop->store->theme),
                 'contacts' => $shop->store->resolvedContacts(),
             ],
         ]);

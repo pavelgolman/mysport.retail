@@ -4,7 +4,7 @@
 
 - `/login` — JWT адміна (`POST /api/admin/auth/login`)
 - `/merchants` — CRUD мерчантів і settings (`currency`)
-- `/stores` — CRUD магазинів (`domain`, `landing_domain`)
+- `/stores` — CRUD магазинів (`domain`, `landing_domain`, `theme`)
 - `/merchant-users` — CRUD користувачів мерчантів
 
 ## Dev

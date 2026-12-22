@@ -42,6 +42,7 @@ export type Store = {
   domain: string
   landing_domain?: string | null
   name: string
+  theme: string
   contacts?: StoreContacts | null
   merchant?: Merchant | null
   logo?: MediaItem | null
