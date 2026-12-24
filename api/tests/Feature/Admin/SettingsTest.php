@@ -21,33 +21,27 @@ class SettingsTest extends TestCase
             ->assertJsonPath('telegram_bot_name', null)
             ->assertJsonPath('telegram_bot_token_set', false)
             ->assertJsonPath('telegram_dev_auth', false)
-            ->assertJsonPath('brightdata_api_key_set', false)
-            ->assertJsonPath('brightdata_zone', null)
-            ->assertJsonPath('brightdata_country', 'ua')
+            ->assertJsonPath('proxy_url_set', false)
             ->assertJsonMissingPath('telegram_bot_token')
-            ->assertJsonMissingPath('brightdata_api_key');
+            ->assertJsonMissingPath('proxy_url');
 
         $this->withToken($token)
             ->putJson('/api/admin/settings', [
                 'telegram_bot_name' => '@DemoBusinessBot',
                 'telegram_bot_token' => '123456:TEST-BUSINESS-BOT',
                 'telegram_dev_auth' => true,
-                'brightdata_api_key' => 'testing-brightdata-key',
-                'brightdata_zone' => 'web_unlocker1',
-                'brightdata_country' => 'UA',
+                'proxy_url' => 'http://user:pass@127.0.0.1:8080',
             ])
             ->assertOk()
             ->assertJsonPath('telegram_bot_name', 'DemoBusinessBot')
             ->assertJsonPath('telegram_bot_token_set', true)
             ->assertJsonPath('telegram_dev_auth', true)
-            ->assertJsonPath('brightdata_api_key_set', true)
-            ->assertJsonPath('brightdata_zone', 'web_unlocker1')
-            ->assertJsonPath('brightdata_country', 'ua')
+            ->assertJsonPath('proxy_url_set', true)
             ->assertJsonMissingPath('telegram_bot_token')
-            ->assertJsonMissingPath('brightdata_api_key');
+            ->assertJsonMissingPath('proxy_url');
 
         $this->assertSame('123456:TEST-BUSINESS-BOT', Settings::current()->telegram_bot_token);
-        $this->assertSame('testing-brightdata-key', Settings::current()->brightdata_api_key);
+        $this->assertSame('http://user:pass@127.0.0.1:8080', Settings::current()->proxy_url);
 
         $this->withToken($token)
             ->putJson('/api/admin/settings', [
@@ -57,8 +51,7 @@ class SettingsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('telegram_bot_token_set', true)
             ->assertJsonPath('telegram_dev_auth', false)
-            ->assertJsonPath('brightdata_api_key_set', true)
-            ->assertJsonPath('brightdata_zone', 'web_unlocker1');
+            ->assertJsonPath('proxy_url_set', true);
     }
 
     public function test_guest_cannot_read_settings(): void

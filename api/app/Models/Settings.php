@@ -12,11 +12,9 @@ use Illuminate\Database\Eloquent\Model;
     'telegram_bot_name',
     'telegram_bot_token',
     'telegram_dev_auth',
-    'brightdata_api_key',
-    'brightdata_zone',
-    'brightdata_country',
+    'proxy_url',
 ])]
-#[Hidden(['telegram_bot_token', 'brightdata_api_key'])]
+#[Hidden(['telegram_bot_token', 'proxy_url'])]
 class Settings extends Model
 {
     /** @use HasFactory<SettingsFactory> */

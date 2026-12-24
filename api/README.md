@@ -53,7 +53,7 @@ php artisan merchants delete 1
 
 Публичный промо-сайт читает тексты без JWT: `GET /api/promo/site`. Магазин определяется по хосту из `Referer` (если заголовка нет — из `Origin`) и `stores.landing_domain`. Телефон, адрес и график в ответе берутся из `store_contacts`.
 
-Business Mini App для merchant users: один Telegram-бот, имя и токен в таблице `settings`. Там же хранятся ключ и зона Bright Data для импорта Prom.ua. Админ редактирует их в `/api/admin/settings`, регистрирует вебхук `POST /api/admin/settings/telegram/webhook` и проверяет `GET /api/admin/settings/telegram/webhook`. Telegram шлёт обновления на `POST /api/telegram/business/webhook`. Админ создаёт персональный invite `POST /api/admin/merchant-users/{id}/invite` и ссылку `https://t.me/<bot>?startapp=<code>`. Первый вход `POST /api/merchant/auth/telegram` привязывает Telegram ID, дальше пользователь открывает Mini App без кода. После JWT доступны dashboard, товары, заказы и клиенты мерчанта.
+Business Mini App для merchant users: один Telegram-бот, имя и токен в таблице `settings`. Там же хранится URL прокси для импорта списка и карточек Prom.ua. Админ редактирует их в `/api/admin/settings`, регистрирует вебхук `POST /api/admin/settings/telegram/webhook` и проверяет `GET /api/admin/settings/telegram/webhook`. Telegram шлёт обновления на `POST /api/telegram/business/webhook`. Админ создаёт персональный invite `POST /api/admin/merchant-users/{id}/invite` и ссылку `https://t.me/<bot>?startapp=<code>`. Первый вход `POST /api/merchant/auth/telegram` привязывает Telegram ID, дальше пользователь открывает Mini App без кода. После JWT доступны dashboard, товары, заказы и клиенты мерчанта.
 
 Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Веб-магазин определяется по `Referer`/`Origin` и `stores.domain`. Telegram Mini App открывается как `https://app.retail.mysport.global/<telegram_bot_name>`: API берёт имя бота из заголовка `X-Telegram-Bot` или из первого сегмента пути Mini App URL и ищет магазин по `stores.telegram_bot_name`. Токен бота и `telegram_dev_auth` хранятся в `stores`. Тема витрины хранится в `stores.theme` (`nest`, `evara`, `hanne` или `premium`) и отдаётся в bootstrap. Фильтры каталога `GET /api/shop/products`: `in_stock`, `price_min`, `price_max`, `colors[]`, `sizes[]`, сортировка `popular`; доступные значения — `GET /api/shop/products/filters`. Заказы покупателя: `GET /api/shop/orders` и `/orders/{id}`. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Telegram Mini App входит через `POST /api/shop/auth/telegram`: сервер проверяет подпись `initData` токеном магазина и находит или создаёт покупателя по `customers.telegram_id`. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
 
@@ -63,7 +63,7 @@ Business Mini App для merchant users: один Telegram-бот, имя и т�
 php artisan prom:import-categories domtkani --store=shop.retail.mysport.global
 ```
 
-Импорт товаров, фото, склада `Склад` и поступления остатка 100. Список товаров и карточки читаются через Bright Data (ключ и зона в `settings`), фото скачиваются напрямую с Prom.ua:
+Импорт товаров, фото, склада `Склад` и поступления остатка 100. Список товаров и карточки читаются через прокси из `settings.proxy_url`, фото скачиваются напрямую с Prom.ua:
 
 ```bash
 php artisan prom:import-products domtkani --store=shop.retail.mysport.global

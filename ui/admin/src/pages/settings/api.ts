@@ -5,9 +5,7 @@ export type SettingsPayload = {
   telegram_bot_name?: string | null
   telegram_bot_token?: string | null
   telegram_dev_auth?: boolean
-  brightdata_api_key?: string | null
-  brightdata_zone?: string | null
-  brightdata_country?: string | null
+  proxy_url?: string | null
 }
 
 export const settingsApi = adminApi.injectEndpoints({

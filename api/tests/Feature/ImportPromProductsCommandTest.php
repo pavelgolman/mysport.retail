@@ -25,9 +25,7 @@ class ImportPromProductsCommandTest extends TestCase
         Storage::fake('s3-public');
         $this->fakePromCatalog();
         Settings::current()->update([
-            'brightdata_api_key' => 'testing-brightdata-key',
-            'brightdata_zone' => 'testing-unlocker',
-            'brightdata_country' => 'ua',
+            'proxy_url' => 'http://user:pass@127.0.0.1:8080',
         ]);
 
         $merchant = Merchant::factory()->create(['key' => 'domtkani']);
@@ -68,24 +66,16 @@ class ImportPromProductsCommandTest extends TestCase
         ]);
 
         Http::assertSent(function (Request $request): bool {
-            return $request->url() === 'https://ub.api.brightdata.com/request'
-                && $request['url'] === 'https://domtkanidnepr.prom.ua/sitemap.xml';
+            return $request->method() === 'GET'
+                && $request->url() === 'https://domtkanidnepr.prom.ua/sitemap.xml';
         });
         Http::assertSent(function (Request $request): bool {
-            return $request->url() === 'https://ub.api.brightdata.com/request'
-                && $request['url'] === 'https://domtkanidnepr.prom.ua/ua/p100-poplin';
+            return $request->method() === 'GET'
+                && $request->url() === 'https://domtkanidnepr.prom.ua/ua/p100-poplin';
         });
         Http::assertSent(function (Request $request): bool {
             return $request->method() === 'GET'
                 && str_starts_with($request->url(), 'https://images.prom.ua/');
-        });
-        Http::assertNotSent(function (Request $request): bool {
-            return $request->method() === 'GET'
-                && str_contains($request->url(), 'domtkanidnepr.prom.ua');
-        });
-        Http::assertNotSent(function (Request $request): bool {
-            return $request->url() === 'https://ub.api.brightdata.com/request'
-                && str_starts_with((string) $request['url'], 'https://images.prom.ua/');
         });
 
         $this->artisan('prom:import-products', ['merchant' => 'domtkani'])
@@ -96,11 +86,10 @@ class ImportPromProductsCommandTest extends TestCase
         $this->assertSame(1, $stock->transactions()->count());
     }
 
-    public function test_it_fails_when_brightdata_credentials_are_missing(): void
+    public function test_it_fails_when_proxy_url_is_missing(): void
     {
         Settings::current()->update([
-            'brightdata_api_key' => null,
-            'brightdata_zone' => null,
+            'proxy_url' => null,
         ]);
 
         $merchant = Merchant::factory()->create(['key' => 'domtkani']);
@@ -117,7 +106,7 @@ class ImportPromProductsCommandTest extends TestCase
         Http::preventStrayRequests();
 
         $this->artisan('prom:import-products', ['merchant' => 'domtkani'])
-            ->expectsOutputToContain('Bright Data API key and zone are required')
+            ->expectsOutputToContain('Proxy URL is required')
             ->assertFailed();
     }
 
@@ -125,22 +114,12 @@ class ImportPromProductsCommandTest extends TestCase
     {
         Http::preventStrayRequests();
 
-        Http::fake(function (Request $request) {
-            if ($request->url() === 'https://ub.api.brightdata.com/request') {
-                return match ($request['url'] ?? null) {
-                    'https://domtkanidnepr.prom.ua/sitemap.xml' => Http::response($this->sitemapIndex(), 200),
-                    'https://domtkanidnepr.prom.ua/sitemap_products-0.xml' => Http::response($this->productsSitemap(), 200),
-                    'https://domtkanidnepr.prom.ua/ua/p100-poplin' => Http::response($this->productPage(), 200),
-                    default => Http::response('Unexpected Bright Data target', 500),
-                };
-            }
-
-            if (str_starts_with($request->url(), 'https://images.prom.ua/')) {
-                return Http::response($this->jpeg(), 200, ['Content-Type' => 'image/jpeg']);
-            }
-
-            return Http::response('Unexpected request '.$request->url(), 500);
-        });
+        Http::fake([
+            'https://domtkanidnepr.prom.ua/sitemap.xml' => Http::response($this->sitemapIndex(), 200),
+            'https://domtkanidnepr.prom.ua/sitemap_products-0.xml' => Http::response($this->productsSitemap(), 200),
+            'https://domtkanidnepr.prom.ua/ua/p100-poplin' => Http::response($this->productPage(), 200),
+            'https://images.prom.ua/*' => Http::response($this->jpeg(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
     }
 
     private function productPage(): string

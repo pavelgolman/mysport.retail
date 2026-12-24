@@ -15,7 +15,7 @@ class PromProductImporter
 {
     private const USER_AGENT = 'Mozilla/5.0 (compatible; MySportRetailImporter/1.0)';
 
-    public function __construct(private BrightDataClient $brightData) {}
+    public function __construct(private PromProxyClient $proxy) {}
 
     /**
      * @param  callable(int, int): void|null  $progress
@@ -72,7 +72,7 @@ class PromProductImporter
                 continue;
             }
 
-            $pages = $this->brightData->getMany($pending);
+            $pages = $this->proxy->getMany($pending);
 
             foreach ($pending as $url) {
                 $html = $pages[$url] ?? null;
@@ -182,7 +182,7 @@ class PromProductImporter
      */
     private function productUrls(string $origin): array
     {
-        $index = $this->brightData->get("{$origin}/sitemap.xml");
+        $index = $this->proxy->get("{$origin}/sitemap.xml");
         preg_match_all('#<loc>(.*?)</loc>#', $index, $matches);
 
         $sitemaps = array_values(array_filter(
@@ -197,7 +197,7 @@ class PromProductImporter
         $urls = [];
 
         foreach ($sitemaps as $sitemap) {
-            $xml = $this->brightData->get($sitemap);
+            $xml = $this->proxy->get($sitemap);
             preg_match_all('#<loc>(.*?)</loc>#', $xml, $productMatches);
 
             foreach ($productMatches[1] as $url) {
