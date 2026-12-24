@@ -7,6 +7,9 @@ export type StorePayload = {
   landing_domain?: string | null
   name: string
   theme: string
+  telegram_bot_name?: string | null
+  telegram_bot_token?: string | null
+  telegram_dev_auth?: boolean
 }
 
 export const storesApi = adminApi.injectEndpoints({

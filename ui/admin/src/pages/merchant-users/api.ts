@@ -1,4 +1,4 @@
-import type { MerchantUser, Paginated } from '../../types.ts'
+import type { MerchantUser, MerchantUserInvite, MerchantUserInviteState, Paginated } from '../../types.ts'
 import { adminApi } from '../../services/adminApi.ts'
 
 export type MerchantUserPayload = {
@@ -35,6 +35,18 @@ export const merchantUsersApi = adminApi.injectEndpoints({
       query: (id) => ({ url: `/merchant-users/${id}`, method: 'DELETE' }),
       invalidatesTags: ['MerchantUsers'],
     }),
+    getMerchantUserInvite: build.query<MerchantUserInviteState, number | string>({
+      query: (id) => `/merchant-users/${id}/invite`,
+      providesTags: ['MerchantUserInvites'],
+    }),
+    createMerchantUserInvite: build.mutation<MerchantUserInvite, number>({
+      query: (id) => ({ url: `/merchant-users/${id}/invite`, method: 'POST' }),
+      invalidatesTags: ['MerchantUserInvites', 'MerchantUsers'],
+    }),
+    unlinkMerchantUserTelegram: build.mutation<void, number>({
+      query: (id) => ({ url: `/merchant-users/${id}/telegram`, method: 'DELETE' }),
+      invalidatesTags: ['MerchantUserInvites', 'MerchantUsers'],
+    }),
   }),
 })
 
@@ -44,4 +56,7 @@ export const {
   useCreateMerchantUserMutation,
   useUpdateMerchantUserMutation,
   useDeleteMerchantUserMutation,
+  useGetMerchantUserInviteQuery,
+  useCreateMerchantUserInviteMutation,
+  useUnlinkMerchantUserTelegramMutation,
 } = merchantUsersApi

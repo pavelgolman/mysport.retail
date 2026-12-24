@@ -12,6 +12,7 @@ use App\Models\Merchant;
 use App\Models\MerchantSettings;
 use App\Models\MerchantSite;
 use App\Models\MerchantUser;
+use App\Models\MerchantUserInvite;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Warehouse;
@@ -56,6 +57,8 @@ class DemoAccountsSeeder extends Seeder
                 'domain' => '127.0.0.1',
                 'landing_domain' => 'promo.mysport.local',
                 'theme' => 'nest',
+                'telegram_bot_name' => 'demoretailbot',
+                'telegram_dev_auth' => true,
             ],
         );
 
@@ -126,7 +129,7 @@ class DemoAccountsSeeder extends Seeder
             ],
         );
 
-        MerchantUser::query()->updateOrCreate(
+        $merchantUser = MerchantUser::query()->updateOrCreate(
             ['email' => 'merchant@mysport.local'],
             [
                 'merchant_id' => $merchant->id,
@@ -134,6 +137,16 @@ class DemoAccountsSeeder extends Seeder
                 'status' => AccountStatus::Active,
                 'password' => 'password',
                 'email_verified_at' => now(),
+            ],
+        );
+
+        MerchantUserInvite::query()->updateOrCreate(
+            ['code' => 'demobusinessinvite'],
+            [
+                'merchant_user_id' => $merchantUser->id,
+                'used_at' => null,
+                'used_telegram_id' => null,
+                'revoked_at' => null,
             ],
         );
 

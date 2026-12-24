@@ -18,8 +18,11 @@ import { PageContainer, Surface } from '../../components/ui/Surface.tsx'
 import { useT } from '../../i18n/index.ts'
 import { errorText } from '../../lib/http.ts'
 import {
+  useCreateMerchantUserInviteMutation,
   useCreateMerchantUserMutation,
+  useGetMerchantUserInviteQuery,
   useGetMerchantUserQuery,
+  useUnlinkMerchantUserTelegramMutation,
   useUpdateMerchantUserMutation,
 } from './api.ts'
 
@@ -33,6 +36,9 @@ export default function MerchantUserEditPage() {
   const { data: user = null, isFetching: loading, error } = useGetMerchantUserQuery(id!, { skip: !id })
   const [createUser] = useCreateMerchantUserMutation()
   const [updateUser] = useUpdateMerchantUserMutation()
+  const { data: inviteState = null } = useGetMerchantUserInviteQuery(id!, { skip: !id })
+  const [createInvite, { isLoading: creatingInvite }] = useCreateMerchantUserInviteMutation()
+  const [unlinkTelegram, { isLoading: unlinking }] = useUnlinkMerchantUserTelegramMutation()
 
   const [merchantId, setMerchantId] = useState<number | ''>('')
   const [name, setName] = useState('')
@@ -86,6 +92,13 @@ export default function MerchantUserEditPage() {
   }
 
   const canSave = Boolean(merchantId && name.trim() && email.trim() && (isEdit || password))
+  const inviteUrl = inviteState?.invite?.telegram_url || inviteState?.invite?.code || ''
+
+  const copyInvite = async () => {
+    if (!inviteUrl) return
+    await navigator.clipboard.writeText(inviteUrl)
+    toast(t('admin.merchant_users.invite_copied'), 'success')
+  }
 
   return (
     <PageContainer>
@@ -133,6 +146,74 @@ export default function MerchantUserEditPage() {
             </Stack>
           )}
         </Surface>
+        {isEdit && user ? (
+          <Surface sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack spacing={2} maxWidth={560}>
+              <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                {t('admin.merchant_users.invite_title')}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t('admin.merchant_users.invite_hint')}
+              </Typography>
+              <Typography variant="body2">
+                {inviteState?.telegram_id
+                  ? `${t('admin.merchant_users.telegram_linked')}: ${inviteState.telegram_id}${inviteState.telegram_username ? ` (@${inviteState.telegram_username})` : ''}`
+                  : t('admin.merchant_users.telegram_unlinked')}
+              </Typography>
+              {inviteState?.invite ? (
+                <>
+                  <TextField
+                    label={t('admin.merchant_users.invite_code')}
+                    value={inviteState.invite.code}
+                    slotProps={{ input: { readOnly: true } }}
+                  />
+                  {inviteState.invite.telegram_url ? (
+                    <TextField
+                      label="Telegram"
+                      value={inviteState.invite.telegram_url}
+                      slotProps={{ input: { readOnly: true } }}
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {t('admin.merchant_users.invite_empty')}
+                </Typography>
+              )}
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                <Button
+                  variant="contained"
+                  disabled={creatingInvite}
+                  onClick={() => {
+                    void createInvite(Number(id))
+                      .unwrap()
+                      .then(() => toast(t('app.common.saved'), 'success'))
+                      .catch((err) => toast(errorText(err, t('app.common.error')), 'error'))
+                  }}
+                >
+                  {inviteState?.invite ? t('admin.merchant_users.invite_refresh') : t('admin.merchant_users.invite_create')}
+                </Button>
+                <Button variant="outlined" disabled={!inviteUrl} onClick={() => void copyInvite()}>
+                  {t('admin.merchant_users.invite_copy')}
+                </Button>
+                {inviteState?.telegram_id ? (
+                  <Button
+                    color="warning"
+                    disabled={unlinking}
+                    onClick={() => {
+                      void unlinkTelegram(Number(id))
+                        .unwrap()
+                        .then(() => toast(t('app.common.saved'), 'success'))
+                        .catch((err) => toast(errorText(err, t('app.common.error')), 'error'))
+                    }}
+                  >
+                    {t('admin.merchant_users.telegram_unlink')}
+                  </Button>
+                ) : null}
+              </Stack>
+            </Stack>
+          </Surface>
+        ) : null}
       </Stack>
     </PageContainer>
   )

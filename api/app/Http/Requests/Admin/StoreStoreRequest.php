@@ -19,9 +19,19 @@ class StoreStoreRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->normalizeHostFields(['domain', 'landing_domain']);
+        $botName = $this->input('telegram_bot_name');
+        $this->merge([
+            'telegram_bot_name' => is_string($botName) && trim($botName) !== ''
+                ? strtolower(ltrim(trim($botName), '@'))
+                : null,
+        ]);
 
         if (! $this->filled('theme')) {
             $this->merge(['theme' => ShopThemes::default()]);
+        }
+
+        if (! $this->exists('telegram_dev_auth')) {
+            $this->merge(['telegram_dev_auth' => false]);
         }
     }
 
@@ -36,6 +46,9 @@ class StoreStoreRequest extends FormRequest
             'landing_domain' => $this->uniqueHostRules('stores', 'landing_domain'),
             'name' => ['required', 'string', 'max:255'],
             'theme' => ['sometimes', 'string', Rule::in(ShopThemes::allowed())],
+            'telegram_bot_name' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9_]{3,64}$/', 'unique:stores,telegram_bot_name'],
+            'telegram_bot_token' => ['nullable', 'string', 'max:255'],
+            'telegram_dev_auth' => ['sometimes', 'boolean'],
         ];
     }
 }

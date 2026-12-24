@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\MerchantController;
 use App\Http\Controllers\Api\Admin\MerchantLogoController;
 use App\Http\Controllers\Api\Admin\MerchantUserController;
+use App\Http\Controllers\Api\Admin\MerchantUserInviteController;
 use App\Http\Controllers\Api\Admin\StoreController;
 use App\Http\Controllers\Api\Admin\StoreLogoController;
 use App\Http\Controllers\Api\Auth\AuthController;
@@ -24,4 +25,7 @@ Route::middleware(['auth:admin', 'active'])->group(function (): void {
     Route::post('stores/{store}/logo', [StoreLogoController::class, 'store']);
     Route::delete('stores/{store}/logo', [StoreLogoController::class, 'destroy']);
     Route::apiResource('merchant-users', MerchantUserController::class);
+    Route::get('merchant-users/{merchant_user}/invite', [MerchantUserInviteController::class, 'show']);
+    Route::post('merchant-users/{merchant_user}/invite', [MerchantUserInviteController::class, 'store']);
+    Route::delete('merchant-users/{merchant_user}/telegram', [MerchantUserInviteController::class, 'destroyTelegram']);
 });

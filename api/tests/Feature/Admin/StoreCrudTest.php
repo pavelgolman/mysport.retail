@@ -121,6 +121,27 @@ class StoreCrudTest extends TestCase
             ->assertJsonPath('theme', 'hanne');
     }
 
+    public function test_admin_can_save_store_telegram_bot_settings(): void
+    {
+        $token = $this->adminToken();
+        $merchant = Merchant::factory()->create();
+
+        $create = $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $merchant->id,
+            'domain' => 'telegram.example.test',
+            'name' => 'Telegram Store',
+            'telegram_bot_name' => '@DemoRetailBot',
+            'telegram_bot_token' => '123:SECRET',
+            'telegram_dev_auth' => true,
+        ]);
+
+        $create->assertCreated()
+            ->assertJsonPath('telegram_bot_name', 'demoretailbot')
+            ->assertJsonPath('telegram_bot_token_set', true)
+            ->assertJsonPath('telegram_dev_auth', true)
+            ->assertJsonMissingPath('telegram_bot_token');
+    }
+
     public function test_store_domain_must_be_unique(): void
     {
         $token = $this->adminToken();

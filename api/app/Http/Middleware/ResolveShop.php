@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Store;
 use App\Support\ShopContext;
 use App\Support\ShopHost;
+use App\Support\TelegramBot;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,14 +17,28 @@ class ResolveShop
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $host = ShopHost::fromRequest($request);
+        $bot = TelegramBot::fromRequest($request);
+        $store = null;
 
-        abort_if($host === null, 404, 'Shop host was not found.');
+        if ($bot !== null) {
+            $store = Store::query()
+                ->with(['merchant.settings', 'contact'])
+                ->where('telegram_bot_name', $bot)
+                ->first();
 
-        $store = Store::query()
-            ->with(['merchant.settings', 'contact'])
-            ->where('domain', $host)
-            ->first();
+            abort_if($store === null && TelegramBot::isExplicit($request), 404, 'Shop was not found.');
+        }
+
+        if ($store === null) {
+            $host = ShopHost::fromRequest($request);
+
+            abort_if($host === null, 404, 'Shop host was not found.');
+
+            $store = Store::query()
+                ->with(['merchant.settings', 'contact'])
+                ->where('domain', $host)
+                ->first();
+        }
 
         $settings = $store?->merchant?->settings;
 

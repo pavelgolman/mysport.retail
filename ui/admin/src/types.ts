@@ -43,6 +43,9 @@ export type Store = {
   landing_domain?: string | null
   name: string
   theme: string
+  telegram_bot_name?: string | null
+  telegram_bot_token_set?: boolean
+  telegram_dev_auth?: boolean
   contacts?: StoreContacts | null
   merchant?: Merchant | null
   logo?: MediaItem | null
@@ -55,7 +58,25 @@ export type MerchantUser = {
   email: string
   phone?: string | null
   status: 'active' | 'blocked'
+  telegram_id?: number | null
+  telegram_username?: string | null
   merchant?: Merchant | null
+}
+
+export type MerchantUserInvite = {
+  id: number
+  code: string
+  bot_name?: string | null
+  telegram_url?: string | null
+  used_at?: string | null
+  revoked_at?: string | null
+  created_at?: string | null
+}
+
+export type MerchantUserInviteState = {
+  telegram_id?: number | null
+  telegram_username?: string | null
+  invite: MerchantUserInvite | null
 }
 
 export type AdminUser = {

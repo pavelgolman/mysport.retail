@@ -23,7 +23,8 @@ class StoreController extends Controller
                 $query->where(function ($query) use ($q): void {
                     $query->where('name', 'like', $q)
                         ->orWhere('domain', 'like', $q)
-                        ->orWhere('landing_domain', 'like', $q);
+                        ->orWhere('landing_domain', 'like', $q)
+                        ->orWhere('telegram_bot_name', 'like', $q);
                 });
             })
             ->orderBy('id')

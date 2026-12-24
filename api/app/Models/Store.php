@@ -7,6 +7,7 @@ use App\Support\ShopThemes;
 use App\Support\StoreContacts;
 use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name', 'theme'])]
+#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name', 'theme', 'telegram_bot_name', 'telegram_bot_token', 'telegram_dev_auth'])]
+#[Hidden(['telegram_bot_token'])]
 class Store extends Model implements HasMedia
 {
     /** @use HasFactory<StoreFactory> */
@@ -25,6 +27,16 @@ class Store extends Model implements HasMedia
     use InteractsWithMedia;
 
     public $timestamps = false;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'telegram_dev_auth' => 'boolean',
+        ];
+    }
 
     protected static function booted(): void
     {

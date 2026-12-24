@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-#[Fillable(['merchant_id', 'name', 'email', 'phone', 'password'])]
+#[Fillable(['merchant_id', 'name', 'email', 'phone', 'password', 'telegram_id', 'telegram_username'])]
 #[Hidden(['password'])]
 class Customer extends Authenticatable implements JWTSubject
 {
@@ -26,6 +26,7 @@ class Customer extends Authenticatable implements JWTSubject
     {
         return [
             'password' => 'hashed',
+            'telegram_id' => 'integer',
         ];
     }
 
@@ -73,6 +74,6 @@ class Customer extends Authenticatable implements JWTSubject
 
     public function isGuest(): bool
     {
-        return $this->email === null;
+        return $this->email === null && $this->telegram_id === null;
     }
 }

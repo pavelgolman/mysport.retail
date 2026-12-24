@@ -1,4 +1,4 @@
-export { api, apiHost, getAuthToken, setAuthToken } from './api/client'
+export { api, apiHost, getAuthToken, setAuthToken, setTelegramBot } from './api/client'
 export type {
   CartItem,
   CartPayload,

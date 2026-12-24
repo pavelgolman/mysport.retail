@@ -17,6 +17,7 @@ Route::get('/products/{product}', [ProductController::class, 'show']);
 
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/telegram', [AuthController::class, 'telegram'])->middleware('throttle:login');
 Route::post('/session', [BootstrapController::class, 'session']);
 
 Route::middleware('shop.customer')->group(function (): void {

@@ -8,6 +8,12 @@ class ShopHost
 {
     public static function fromRequest(Request $request): ?string
     {
+        $shopHost = self::normalizeHost($request->headers->get('X-Shop-Host'));
+
+        if ($shopHost !== null) {
+            return $shopHost;
+        }
+
         $refererHost = self::hostFromUrl($request->headers->get('Referer'));
 
         if ($refererHost !== null) {
@@ -30,5 +36,17 @@ class ShopHost
         }
 
         return strtolower($host);
+    }
+
+    private static function normalizeHost(mixed $host): ?string
+    {
+        if (! is_string($host) || trim($host) === '') {
+            return null;
+        }
+
+        $host = strtolower(trim($host));
+        $host = preg_replace('/:\d+$/', '', $host) ?? $host;
+
+        return $host !== '' ? $host : null;
     }
 }

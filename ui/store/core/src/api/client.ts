@@ -1,5 +1,12 @@
 const API_HOST = String(import.meta.env.VITE_API_HOST ?? '').replace(/\/$/, '')
+const SHOP_HOST = String(import.meta.env.VITE_SHOP_HOST ?? '').trim()
 const AUTH_KEY = 'shop_auth_token'
+
+let telegramBot: string | null = null
+
+export function setTelegramBot(name: string | null) {
+  telegramBot = name && name.trim() !== '' ? name.trim().replace(/^@/, '').toLowerCase() : null
+}
 
 export function apiHost() {
   return API_HOST
@@ -23,6 +30,14 @@ type RequestOptions = {
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+  }
+
+  if (SHOP_HOST) {
+    headers['X-Shop-Host'] = SHOP_HOST
+  }
+
+  if (telegramBot) {
+    headers['X-Telegram-Bot'] = telegramBot
   }
 
   if (options.body !== undefined) {

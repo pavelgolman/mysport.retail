@@ -94,25 +94,28 @@ class CheckoutController extends Controller
     private function resolveBuyer(CheckoutRequest $request, ShopContext $shop): Customer
     {
         $email = $request->validated('email');
-        $existing = Customer::query()
-            ->where('merchant_id', $shop->merchant->id)
-            ->where('email', $email)
-            ->first();
+        $customer = $shop->customer;
 
-        if ($existing) {
-            $existing->fill([
-                'name' => $request->validated('name'),
-                'phone' => $request->validated('phone') ?: $existing->phone,
-            ])->save();
+        if (is_string($email) && $email !== '' && $customer->telegram_id === null) {
+            $existing = Customer::query()
+                ->where('merchant_id', $shop->merchant->id)
+                ->where('email', $email)
+                ->first();
 
-            return $existing;
+            if ($existing) {
+                $existing->fill([
+                    'name' => $request->validated('name'),
+                    'phone' => $request->validated('phone') ?: $existing->phone,
+                ])->save();
+
+                return $existing;
+            }
         }
 
-        $customer = $shop->customer;
         $customer->fill([
             'name' => $request->validated('name'),
-            'email' => $email,
-            'phone' => $request->validated('phone'),
+            'email' => is_string($email) && $email !== '' ? $email : $customer->email,
+            'phone' => $request->validated('phone') ?: $customer->phone,
         ])->save();
 
         return $customer;

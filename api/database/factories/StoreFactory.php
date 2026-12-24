@@ -24,6 +24,9 @@ class StoreFactory extends Factory
             'landing_domain' => null,
             'name' => fake()->company(),
             'theme' => 'nest',
+            'telegram_bot_name' => null,
+            'telegram_bot_token' => null,
+            'telegram_dev_auth' => false,
         ];
     }
 }

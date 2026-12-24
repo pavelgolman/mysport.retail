@@ -70,6 +70,8 @@ export type Customer = {
   name: string | null
   email: string | null
   phone: string | null
+  telegram_id: number | null
+  telegram_username: string | null
   is_guest: boolean
 }
 

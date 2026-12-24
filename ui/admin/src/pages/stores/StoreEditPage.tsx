@@ -36,6 +36,9 @@ export default function StoreEditPage() {
   const [landingDomain, setLandingDomain] = useState('')
   const [name, setName] = useState('')
   const [theme, setTheme] = useState<(typeof STORE_THEMES)[number]>('nest')
+  const [telegramBotName, setTelegramBotName] = useState('')
+  const [telegramBotToken, setTelegramBotToken] = useState('')
+  const [telegramDevAuth, setTelegramDevAuth] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const title = isEdit ? t('admin.stores.edit') : t('admin.stores.new')
@@ -54,6 +57,9 @@ export default function StoreEditPage() {
     setLandingDomain(store?.landing_domain || '')
     setName(store?.name || '')
     setTheme(STORE_THEMES.find((key) => key === store?.theme) ?? 'nest')
+    setTelegramBotName(store?.telegram_bot_name || '')
+    setTelegramBotToken('')
+    setTelegramDevAuth(Boolean(store?.telegram_dev_auth))
   }, [store])
 
   const submit = async () => {
@@ -66,6 +72,9 @@ export default function StoreEditPage() {
         landing_domain: landingDomain.trim() || null,
         name: name.trim(),
         theme,
+        telegram_bot_name: telegramBotName.trim() || null,
+        telegram_dev_auth: telegramDevAuth,
+        ...(telegramBotToken.trim() ? { telegram_bot_token: telegramBotToken.trim() } : {}),
       }
       const saved = isEdit
         ? await updateStore({ id: Number(id), ...payload }).unwrap()
@@ -117,6 +126,29 @@ export default function StoreEditPage() {
                     {t(`admin.stores.themes.${key}`)}
                   </MenuItem>
                 ))}
+              </TextField>
+              <TextField
+                label={t('admin.stores.telegram_bot_name')}
+                value={telegramBotName}
+                onChange={(e) => setTelegramBotName(e.target.value)}
+                placeholder="demoretailbot"
+                helperText="https://app.retail.mysport.global/<telegram bot name>"
+              />
+              <TextField
+                label={t('admin.stores.telegram_bot_token')}
+                value={telegramBotToken}
+                onChange={(e) => setTelegramBotToken(e.target.value)}
+                type="password"
+                helperText={store?.telegram_bot_token_set ? t('admin.stores.telegram_bot_token_set') : undefined}
+              />
+              <TextField
+                select
+                label={t('admin.stores.telegram_dev_auth')}
+                value={telegramDevAuth ? '1' : '0'}
+                onChange={(e) => setTelegramDevAuth(e.target.value === '1')}
+              >
+                <MenuItem value="0">Ні</MenuItem>
+                <MenuItem value="1">Так</MenuItem>
               </TextField>
               <Button
                 variant="contained"
