@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\Admin\MerchantController;
 use App\Http\Controllers\Api\Admin\MerchantLogoController;
 use App\Http\Controllers\Api\Admin\MerchantUserController;
 use App\Http\Controllers\Api\Admin\MerchantUserInviteController;
+use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\SettingsTelegramWebhookController;
 use App\Http\Controllers\Api\Admin\StoreController;
 use App\Http\Controllers\Api\Admin\StoreLogoController;
 use App\Http\Controllers\Api\Admin\StoreTelegramWebhookController;
@@ -31,4 +33,8 @@ Route::middleware(['auth:admin', 'active'])->group(function (): void {
     Route::get('merchant-users/{merchant_user}/invite', [MerchantUserInviteController::class, 'show']);
     Route::post('merchant-users/{merchant_user}/invite', [MerchantUserInviteController::class, 'store']);
     Route::delete('merchant-users/{merchant_user}/telegram', [MerchantUserInviteController::class, 'destroyTelegram']);
+    Route::get('settings', [SettingsController::class, 'show']);
+    Route::put('settings', [SettingsController::class, 'update']);
+    Route::get('settings/telegram/webhook', [SettingsTelegramWebhookController::class, 'show']);
+    Route::post('settings/telegram/webhook', [SettingsTelegramWebhookController::class, 'store']);
 });

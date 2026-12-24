@@ -93,7 +93,7 @@ class BusinessInvite
      */
     public static function links(MerchantUserInvite $invite): array
     {
-        $bot = TelegramBot::normalize(config('business.telegram_bot_name'));
+        $bot = BusinessTelegram::botName();
 
         return [
             'bot_name' => $bot,

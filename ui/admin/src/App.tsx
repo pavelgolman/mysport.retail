@@ -11,6 +11,7 @@ const StoresPage = lazy(() => import('./pages/stores/StoresPage.tsx'))
 const StoreEditPage = lazy(() => import('./pages/stores/StoreEditPage.tsx'))
 const MerchantUsersPage = lazy(() => import('./pages/merchant-users/MerchantUsersPage.tsx'))
 const MerchantUserEditPage = lazy(() => import('./pages/merchant-users/MerchantUserEditPage.tsx'))
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.tsx'))
 
 function PageLoader() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="merchant-users" element={page(<MerchantUsersPage />)} />
           <Route path="merchant-users/add" element={page(<MerchantUserEditPage />)} />
           <Route path="merchant-users/edit/:id" element={page(<MerchantUserEditPage />)} />
+          <Route path="settings" element={page(<SettingsPage />)} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

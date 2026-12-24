@@ -35,8 +35,6 @@
         <env name="JWT_SECRET" value="testing-jwt-secret-testing-jwt-secret-32"/>
         <env name="JWT_CUSTOMER_TTL" value="525600"/>
         <env name="JWT_BLACKLIST_ENABLED" value="true"/>
-        <env name="BUSINESS_TELEGRAM_BOT_NAME" value="demobusinessbot"/>
-        <env name="BUSINESS_TELEGRAM_BOT_TOKEN" value="123456:TEST-BUSINESS-BOT"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

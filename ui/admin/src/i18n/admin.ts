@@ -5,6 +5,7 @@ const ua = {
       merchants: 'Мерчанти',
       stores: 'Магазини',
       merchant_users: 'Користувачі мерчантів',
+      settings: 'Налаштування',
     },
     merchants: {
       title: 'Мерчанти',
@@ -79,6 +80,10 @@ const ua = {
       telegram_linked: 'Telegram привʼязано',
       telegram_unlinked: 'Telegram ще не привʼязано',
       telegram_unlink: 'Відвʼязати Telegram',
+    },
+    settings: {
+      title: 'Налаштування',
+      business_bot: 'Бізнес-бот для Mini App мерчантів',
     },
     logo: {
       title: 'Логотип',

@@ -4,6 +4,7 @@ namespace Tests\Feature\Merchant;
 
 use App\Models\MerchantUser;
 use App\Models\MerchantUserInvite;
+use App\Models\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,16 @@ class TelegramAuthTest extends TestCase
     use RefreshDatabase;
 
     private const BOT_TOKEN = '123456:TEST-BUSINESS-BOT';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Settings::current()->update([
+            'telegram_bot_name' => 'DemoBusinessBot',
+            'telegram_bot_token' => self::BOT_TOKEN,
+        ]);
+    }
 
     public function test_invite_code_links_telegram_and_returns_merchant_jwt(): void
     {

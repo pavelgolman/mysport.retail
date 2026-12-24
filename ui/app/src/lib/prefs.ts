@@ -6,7 +6,7 @@ export type Prefs = {
   haptics: boolean
 }
 
-const store = createStored<Prefs>('prefs', { theme: 'auto', density: 2, haptics: true })
+const store = createStored<Prefs>('prefs', { theme: 'light', density: 2, haptics: true })
 
 export const getPrefs = store.get
 export const usePrefs = store.use

@@ -1,4 +1,5 @@
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded'
+import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
 import StorefrontRoundedIcon from '@mui/icons-material/StorefrontRounded'
 import StoreRoundedIcon from '@mui/icons-material/StoreRounded'
 import type { ReactNode } from 'react'
@@ -47,6 +48,13 @@ export function buildNavItems(t: TFunction): NavItem[] {
       icon: <GroupsRoundedIcon />,
       to: '/merchant-users',
       match: starts('/merchant-users'),
+    },
+    {
+      key: 'settings',
+      label: t('admin.nav.settings'),
+      icon: <SettingsRoundedIcon />,
+      to: '/settings',
+      match: starts('/settings'),
     },
   ]
 }

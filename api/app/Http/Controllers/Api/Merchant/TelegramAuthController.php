@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Merchant\TelegramAuthRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\MerchantUser;
+use App\Models\Settings;
 use App\Support\BusinessInvite;
 use App\Support\TelegramInitData;
 use Illuminate\Http\JsonResponse;
@@ -55,8 +56,9 @@ class TelegramAuthController extends Controller
     private function telegramProfile(TelegramAuthRequest $request): array
     {
         $initData = trim((string) $request->validated('init_data', ''));
-        $botToken = config('business.telegram_bot_token');
-        $allowUnsigned = app()->environment('local') && (bool) config('business.telegram_dev_auth');
+        $settings = Settings::current();
+        $botToken = $settings->telegram_bot_token;
+        $allowUnsigned = app()->environment('local') && (bool) $settings->telegram_dev_auth;
 
         if ($initData !== '') {
             $user = TelegramInitData::userFrom($initData, is_string($botToken) ? $botToken : null, $allowUnsigned);

@@ -51,6 +51,12 @@ export type Store = {
   logo?: MediaItem | null
 }
 
+export type Settings = {
+  telegram_bot_name?: string | null
+  telegram_bot_token_set?: boolean
+  telegram_dev_auth?: boolean
+}
+
 export type StoreWebhookInfo = {
   url: string
   pending_update_count: number
