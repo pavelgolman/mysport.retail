@@ -20,6 +20,9 @@ type TelegramWebApp = {
     onClick: (handler: () => void) => void
     offClick: (handler: () => void) => void
   }
+  HapticFeedback?: {
+    selectionChanged: () => void
+  }
 }
 
 declare global {
@@ -40,6 +43,10 @@ export function bootTelegram() {
   app.setHeaderColor('#0b1220')
   app.setBackgroundColor('#0b1220')
   return app
+}
+
+export function hapticSelect() {
+  telegramApp()?.HapticFeedback?.selectionChanged()
 }
 
 export function telegramStartCode() {

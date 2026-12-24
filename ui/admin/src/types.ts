@@ -55,6 +55,9 @@ export type Settings = {
   telegram_bot_name?: string | null
   telegram_bot_token_set?: boolean
   telegram_dev_auth?: boolean
+  brightdata_api_key_set?: boolean
+  brightdata_zone?: string | null
+  brightdata_country?: string | null
 }
 
 export type StoreWebhookInfo = {

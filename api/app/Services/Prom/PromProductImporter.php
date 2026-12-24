@@ -8,15 +8,14 @@ use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\Store;
 use App\Models\Warehouse;
-use Illuminate\Http\Client\Pool;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Throwable;
 
 class PromProductImporter
 {
     private const USER_AGENT = 'Mozilla/5.0 (compatible; MySportRetailImporter/1.0)';
+
+    public function __construct(private BrightDataClient $brightData) {}
 
     /**
      * @param  callable(int, int): void|null  $progress
@@ -73,20 +72,12 @@ class PromProductImporter
                 continue;
             }
 
-            $responses = Http::pool(function (Pool $pool) use ($pending) {
-                foreach ($pending as $url) {
-                    $pool->as($url)
-                        ->withHeaders(['User-Agent' => self::USER_AGENT])
-                        ->timeout(40)
-                        ->retry(2, 400)
-                        ->get($url);
-                }
-            });
+            $pages = $this->brightData->getMany($pending);
 
             foreach ($pending as $url) {
-                $response = $this->resolveResponse($responses[$url] ?? null, $url);
+                $html = $pages[$url] ?? null;
 
-                if ($response === null) {
+                if ($html === null) {
                     $failed++;
                     $done++;
                     $progress !== null && $progress($done, $total);
@@ -94,7 +85,7 @@ class PromProductImporter
                     continue;
                 }
 
-                $node = $this->parseProductPage($url, $response->body());
+                $node = $this->parseProductPage($url, $html);
                 $categoryIds = [];
 
                 foreach ($node['category_external_ids'] as $externalId) {
@@ -173,24 +164,6 @@ class PromProductImporter
         return array_fill_keys($ids->all(), true);
     }
 
-    private function resolveResponse(mixed $response, string $url): ?Response
-    {
-        if ($response instanceof Response && $response->successful()) {
-            return $response;
-        }
-
-        try {
-            $retry = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-                ->timeout(40)
-                ->retry(2, 400)
-                ->get($url);
-        } catch (Throwable) {
-            return null;
-        }
-
-        return $retry->successful() ? $retry : null;
-    }
-
     private function warehouse(Store $store, string $name): Warehouse
     {
         return Warehouse::query()->firstOrCreate(
@@ -209,7 +182,7 @@ class PromProductImporter
      */
     private function productUrls(string $origin): array
     {
-        $index = $this->get("{$origin}/sitemap.xml");
+        $index = $this->brightData->get("{$origin}/sitemap.xml");
         preg_match_all('#<loc>(.*?)</loc>#', $index, $matches);
 
         $sitemaps = array_values(array_filter(
@@ -224,7 +197,7 @@ class PromProductImporter
         $urls = [];
 
         foreach ($sitemaps as $sitemap) {
-            $xml = $this->get($sitemap);
+            $xml = $this->brightData->get($sitemap);
             preg_match_all('#<loc>(.*?)</loc>#', $xml, $productMatches);
 
             foreach ($productMatches[1] as $url) {
@@ -417,6 +390,7 @@ class PromProductImporter
 
         foreach ($urls as $index => $url) {
             $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                ->withOptions(['proxy' => null])
                 ->timeout(40)
                 ->retry(2, 400)
                 ->get($url);
@@ -482,19 +456,5 @@ class PromProductImporter
         $stock->recordTransaction($quantity, ProductStockTransactionType::Receiving);
 
         return true;
-    }
-
-    private function get(string $url): string
-    {
-        $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-            ->timeout(40)
-            ->retry(2, 400)
-            ->get($url);
-
-        if ($response->failed()) {
-            throw new RuntimeException("Failed to load {$url}.");
-        }
-
-        return $response->body();
     }
 }

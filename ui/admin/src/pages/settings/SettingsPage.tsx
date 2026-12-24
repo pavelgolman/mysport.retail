@@ -23,6 +23,9 @@ export default function SettingsPage() {
   const [telegramBotName, setTelegramBotName] = useState('')
   const [telegramBotToken, setTelegramBotToken] = useState('')
   const [telegramDevAuth, setTelegramDevAuth] = useState(false)
+  const [brightDataApiKey, setBrightDataApiKey] = useState('')
+  const [brightDataZone, setBrightDataZone] = useState('')
+  const [brightDataCountry, setBrightDataCountry] = useState('ua')
   const [saving, setSaving] = useState(false)
 
   const title = t('admin.settings.title')
@@ -39,6 +42,9 @@ export default function SettingsPage() {
     setTelegramBotName(settings?.telegram_bot_name || '')
     setTelegramBotToken('')
     setTelegramDevAuth(Boolean(settings?.telegram_dev_auth))
+    setBrightDataApiKey('')
+    setBrightDataZone(settings?.brightdata_zone || '')
+    setBrightDataCountry(settings?.brightdata_country || 'ua')
   }, [settings])
 
   const submit = async () => {
@@ -48,6 +54,9 @@ export default function SettingsPage() {
         telegram_bot_name: telegramBotName.trim() || null,
         telegram_dev_auth: telegramDevAuth,
         ...(telegramBotToken.trim() ? { telegram_bot_token: telegramBotToken.trim() } : {}),
+        brightdata_zone: brightDataZone.trim() || null,
+        brightdata_country: brightDataCountry.trim() || null,
+        ...(brightDataApiKey.trim() ? { brightdata_api_key: brightDataApiKey.trim() } : {}),
       }).unwrap()
       toast(t('app.common.saved'), 'success')
     } catch (err) {
@@ -130,6 +139,28 @@ export default function SettingsPage() {
                 <MenuItem value="0">Ні</MenuItem>
                 <MenuItem value="1">Так</MenuItem>
               </TextField>
+              <Typography variant="body2" color="text.secondary">
+                {t('admin.settings.brightdata')}
+              </Typography>
+              <TextField
+                label={t('admin.settings.brightdata_api_key')}
+                value={brightDataApiKey}
+                onChange={(e) => setBrightDataApiKey(e.target.value)}
+                type="password"
+                helperText={settings?.brightdata_api_key_set ? t('admin.settings.brightdata_api_key_set') : undefined}
+              />
+              <TextField
+                label={t('admin.settings.brightdata_zone')}
+                value={brightDataZone}
+                onChange={(e) => setBrightDataZone(e.target.value)}
+                placeholder="web_unlocker1"
+              />
+              <TextField
+                label={t('admin.settings.brightdata_country')}
+                value={brightDataCountry}
+                onChange={(e) => setBrightDataCountry(e.target.value)}
+                placeholder="ua"
+              />
               <Button variant="contained" onClick={() => void submit()} disabled={saving}>
                 {saving ? <CircularProgress size={22} color="inherit" /> : t('admin.actions.save')}
               </Button>

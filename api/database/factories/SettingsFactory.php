@@ -21,6 +21,9 @@ class SettingsFactory extends Factory
             'telegram_bot_name' => 'DemoBusinessBot',
             'telegram_bot_token' => '123456:TEST-BUSINESS-BOT',
             'telegram_dev_auth' => false,
+            'brightdata_api_key' => 'testing-brightdata-key',
+            'brightdata_zone' => 'testing-unlocker',
+            'brightdata_country' => 'ua',
         ];
     }
 }

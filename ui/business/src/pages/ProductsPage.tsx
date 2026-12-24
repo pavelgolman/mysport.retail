@@ -18,17 +18,33 @@ export function ProductsPage() {
 
   return (
     <div className="stack">
-      <h2>{t('products.title')}</h2>
+      <div className="page-head">
+        <h2>{t('products.title')}</h2>
+        {items.length > 0 ? <span>{items.length}</span> : null}
+      </div>
       <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('products.search')} />
       {items.length === 0 ? <p className="muted">{t('products.empty')}</p> : (
-        <div className="list">
+        <div className="product-list">
           {items.map((product) => (
-            <Link key={product.id} to={`/products/${product.id}`} className="list-card">
-              <div className="thumb">{product.main_image ? <img src={product.main_image.url} alt="" /> : product.name.slice(0, 1)}</div>
-              <div>
-                <strong>{product.name}</strong>
-                <p className="muted">{product.is_active ? t('products.active') : t('products.hidden')}</p>
+            <Link key={product.id} to={`/products/${product.id}`} className="product-card">
+              <div className="product-thumb">
+                <div className="product-thumb-media">
+                  {product.main_image ? <img src={product.main_image.url} alt="" /> : product.name.slice(0, 1)}
+                </div>
+                <span
+                  className={product.is_active ? 'status-badge' : 'status-badge is-off'}
+                  aria-label={product.is_active ? t('products.active') : t('products.hidden')}
+                />
               </div>
+              <div className="product-copy">
+                <strong>{product.name}</strong>
+                {product.categories?.length ? (
+                  <span className="product-cats">{product.categories.map((category) => category.name).join(' · ')}</span>
+                ) : null}
+              </div>
+              <span className="product-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+              </span>
             </Link>
           ))}
         </div>

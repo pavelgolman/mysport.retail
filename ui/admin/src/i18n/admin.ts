@@ -84,6 +84,11 @@ const ua = {
     settings: {
       title: 'Налаштування',
       business_bot: 'Бізнес-бот для Mini App мерчантів',
+      brightdata: 'Bright Data для імпорту Prom.ua',
+      brightdata_api_key: 'Bright Data API key',
+      brightdata_api_key_set: 'Ключ уже збережено. Залиште поле порожнім, щоб не змінювати.',
+      brightdata_zone: 'Bright Data zone',
+      brightdata_country: 'Країна проксі',
     },
     logo: {
       title: 'Логотип',

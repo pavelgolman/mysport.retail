@@ -32,6 +32,7 @@ export type Product = {
   description?: string | null
   is_active: boolean
   main_image?: { url: string } | null
+  categories?: { id: number; name: string }[]
 }
 
 export type ProductStock = {
