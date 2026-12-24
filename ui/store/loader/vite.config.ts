@@ -7,6 +7,7 @@ const loaderRoot = fileURLToPath(new URL('.', import.meta.url))
 const nestOrigin = process.env.STORE_THEME_NEST_ORIGIN ?? 'http://127.0.0.1:5174'
 const evaraOrigin = process.env.STORE_THEME_EVARA_ORIGIN ?? 'http://127.0.0.1:5176'
 const hanneOrigin = process.env.STORE_THEME_HANNE_ORIGIN ?? 'http://127.0.0.1:5179'
+const premiumOrigin = process.env.STORE_THEME_PREMIUM_ORIGIN ?? 'http://127.0.0.1:5182'
 
 export default defineConfig({
   plugins: [react()],
@@ -32,6 +33,11 @@ export default defineConfig({
       },
       '/themes/hanne': {
         target: hanneOrigin,
+        changeOrigin: true,
+        ws: true,
+      },
+      '/themes/premium': {
+        target: premiumOrigin,
         changeOrigin: true,
         ws: true,
       },

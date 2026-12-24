@@ -119,6 +119,14 @@ class StoreCrudTest extends TestCase
             'theme' => 'hanne',
         ])->assertCreated()
             ->assertJsonPath('theme', 'hanne');
+
+        $this->withToken($token)->postJson('/api/admin/stores', [
+            'merchant_id' => $merchant->id,
+            'domain' => 'premium.example.test',
+            'name' => 'Premium theme',
+            'theme' => 'premium',
+        ])->assertCreated()
+            ->assertJsonPath('theme', 'premium');
     }
 
     public function test_admin_can_save_store_telegram_bot_settings(): void

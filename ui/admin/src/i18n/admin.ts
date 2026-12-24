@@ -35,6 +35,7 @@ const ua = {
         nest: 'Nest',
         evara: 'Evara',
         hanne: 'Hanne',
+        premium: 'Premium',
       },
       empty: 'Магазинів ще немає',
       new: 'Новий магазин',
