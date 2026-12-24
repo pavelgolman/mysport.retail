@@ -1,57 +1,51 @@
-import { Link } from 'react-router-dom'
-import { useI18n } from '../i18n/I18nContext'
-import { formatMoney, productImage } from '../lib/money'
-import { haptic } from '../telegram'
 import { useApp } from '../AppContext'
+import { Empty, QueryRail, TopBar } from '../components/Blocks'
+import { CartLine } from '../components/CartLine'
+import { useMoney } from '../components/Price'
+import { ViewedRail } from '../components/ViewedRail'
+import { useI18n } from '../i18n/I18nContext'
+import { useGo } from '../lib/transition'
 
 export function CartPage() {
-  const { t } = useI18n()
-  const { cart, bootstrap, listsReady, updateCartItem, removeCartItem, clearCart } = useApp()
+  const { t, tn } = useI18n()
+  const { go } = useGo()
+  const money = useMoney()
+  const { cart, listsReady } = useApp()
   const items = cart?.items ?? []
+  const blocked = items.some((item) => (item.stock?.left ?? item.product.left) < item.quantity)
+  const category = items[0]?.product.categories.at(-1)
 
-  if (!listsReady) return <div className="empty-state">{t('loading')}</div>
+  if (!listsReady) {
+    return (
+      <div className="screen cart">
+        <TopBar title={t('cart.title')} back={false} />
+        {[1, 2, 3].map((key) => <div key={key} className="line-product skeleton"><span className="thumb" /><span><i /><i className="short" /></span></div>)}
+      </div>
+    )
+  }
 
   if (items.length === 0) {
     return (
-      <div className="empty-state">
-        <p>{t('cart.empty')}</p>
-        <Link to="/shop" className="gold-btn">{t('cart.continue')}</Link>
+      <div className="screen cart">
+        <TopBar title={t('cart.title')} back={false} />
+        <Empty icon="bag" title={t('cart.empty')} hint={t('cart.empty_hint')} action={{ label: t('cart.continue'), run: () => go('/shop', { kind: 'tab', state: { tab: true } }) }} />
+        <ViewedRail />
       </div>
     )
   }
 
   return (
-    <div className="stack">
-      <div className="section-head">
-        <h2>{t('cart.title')}</h2>
-        <button type="button" className="text-btn" onClick={() => void clearCart()}>{t('cart.clear')}</button>
-      </div>
-      <div className="cart-list">
-        {items.map((item) => (
-          <article key={item.id} className="cart-item">
-            <img src={productImage(item.product)} alt="" />
-            <div>
-              <Link to={`/products/${item.product.id}`}>{item.product.name}</Link>
-              <p className="muted">
-                {[item.stock?.color, item.stock?.size].filter(Boolean).join(' / ')}
-              </p>
-              <strong>{formatMoney(item.total, bootstrap?.currency_label)}</strong>
-              <div className="qty-ctrl">
-                <button type="button" onClick={() => { haptic(); void (item.quantity <= 1 ? removeCartItem(item.id) : updateCartItem(item.id, item.quantity - 1)) }}>−</button>
-                <span>{item.quantity}</span>
-                <button type="button" onClick={() => { haptic(); void updateCartItem(item.id, item.quantity + 1) }}>+</button>
-              </div>
-            </div>
-            <button type="button" className="remove-btn" onClick={() => void removeCartItem(item.id)}>×</button>
-          </article>
-        ))}
-      </div>
-      <div className="summary-card">
-        <div>
-          <span>{t('cart.total')}</span>
-          <strong>{formatMoney(cart?.subtotal, bootstrap?.currency_label)}</strong>
-        </div>
-        <Link to="/checkout" className="gold-btn">{t('cart.checkout')}</Link>
+    <div className="screen cart has-dock">
+      <TopBar title={t('cart.title')} back={false}><span className="count">{tn('goods', cart?.count ?? 0)}</span></TopBar>
+      <ul className="cart-list">{items.map((item) => <CartLine key={item.id} item={item} />)}</ul>
+      <dl className="totals">
+        <div><dt>{t('cart.subtotal')}</dt><dd>{money(cart?.subtotal)}</dd></div>
+        <div><dt>{t('cart.delivery')}</dt><dd>{t('cart.delivery_value')}</dd></div>
+      </dl>
+      {category ? <QueryRail title={t('cart.suggestions')} query={`category_id=${category.id}&in_stock=1&sort=popular&limit=10`} exclude={items.map((item) => item.product.id)} /> : null}
+      <div className="dock">
+        <div className="dock-price"><strong className="price">{money(cart?.subtotal)}</strong><span>{t('cart.total')}</span></div>
+        <button type="button" className="btn primary" disabled={blocked} onClick={() => go('/checkout')}>{t('cart.checkout')}</button>
       </div>
     </div>
   )

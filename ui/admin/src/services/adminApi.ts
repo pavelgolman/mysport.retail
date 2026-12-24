@@ -12,7 +12,7 @@ export type LoginResponse = {
 export const adminApi = createApi({
   reducerPath: 'adminApi',
   baseQuery: adminBaseQuery,
-  tagTypes: ['Me', 'Merchants', 'Stores', 'MerchantUsers', 'MerchantUserInvites'],
+  tagTypes: ['Me', 'Merchants', 'Stores', 'StoreWebhooks', 'MerchantUsers', 'MerchantUserInvites'],
   endpoints: (build) => ({
     login: build.mutation<LoginResponse, { email: string; password: string }>({
       query: (body) => ({

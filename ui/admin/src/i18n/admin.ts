@@ -31,6 +31,13 @@ const ua = {
       telegram_bot_token: 'Telegram bot token',
       telegram_bot_token_set: 'Токен уже збережено. Залиште поле порожнім, щоб не змінювати.',
       telegram_dev_auth: 'Дозволити локальний вхід без підпису Telegram',
+      webhook_register: 'Зареєструвати вебхук',
+      webhook_check: 'Перевірити вебхук',
+      webhook_ok: 'Вебхук зареєстровано',
+      webhook_url: 'URL вебхука',
+      webhook_pending: 'Очікують оновлення',
+      webhook_error: 'Остання помилка',
+      webhook_empty: 'Вебхук ще не перевіряли',
       themes: {
         nest: 'Nest',
         evara: 'Evara',

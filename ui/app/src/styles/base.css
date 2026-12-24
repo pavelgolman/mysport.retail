@@ -1,0 +1,60 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Follows the text size chosen in iOS settings; Android scales the web view itself. */
+@supports (font: -apple-system-body) {
+  @media (pointer: coarse) {
+    html { font: -apple-system-body; }
+  }
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html:has(dialog[open]) { overflow: hidden; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--text);
+  font-size: 1rem;
+  line-height: 1.4;
+  overscroll-behavior-y: none;
+}
+
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; padding: 0; background: none; text-align: inherit; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+h1, h2, p, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; border: 0; }
+ul, ol { list-style: none; }
+legend { padding: 0; }
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+
+h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: 1.625rem; }
+h2 { font-size: 1.1875rem; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon.filled { fill: currentColor; }
+
+.app { max-width: var(--width); min-height: 100dvh; margin: 0 auto; padding-top: var(--top); }
+.app.with-nav { padding-bottom: calc(var(--nav) + var(--bottom)); }
+.app.no-bot { display: grid; place-content: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.screen { padding: 0 var(--gutter) 32px; }
+.screen.has-dock, .screen.product { padding-bottom: calc(104px + var(--bottom)); }
+.with-nav .screen.has-dock { padding-bottom: 104px; }
+
+.muted, .count { color: var(--muted); font-size: 0.875rem; }
+.price { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price small { font-size: 0.8em; font-weight: 500; color: var(--muted); }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.spacer { flex: 1; }

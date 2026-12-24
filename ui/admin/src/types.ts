@@ -51,6 +51,14 @@ export type Store = {
   logo?: MediaItem | null
 }
 
+export type StoreWebhookInfo = {
+  url: string
+  pending_update_count: number
+  last_error_message?: string | null
+  last_error_date?: number | null
+  expected_url: string
+}
+
 export type MerchantUser = {
   id: number
   merchant_id: number

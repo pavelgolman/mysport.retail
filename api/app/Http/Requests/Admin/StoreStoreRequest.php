@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Admin;
 
 use App\Http\Requests\Admin\Concerns\NormalizesHosts;
+use App\Models\Store;
 use App\Support\ShopThemes;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +24,7 @@ class StoreStoreRequest extends FormRequest
         $botName = $this->input('telegram_bot_name');
         $this->merge([
             'telegram_bot_name' => is_string($botName) && trim($botName) !== ''
-                ? strtolower(ltrim(trim($botName), '@'))
+                ? ltrim(trim($botName), '@')
                 : null,
         ]);
 
@@ -46,7 +48,25 @@ class StoreStoreRequest extends FormRequest
             'landing_domain' => $this->uniqueHostRules('stores', 'landing_domain'),
             'name' => ['required', 'string', 'max:255'],
             'theme' => ['sometimes', 'string', Rule::in(ShopThemes::allowed())],
-            'telegram_bot_name' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9_]{3,64}$/', 'unique:stores,telegram_bot_name'],
+            'telegram_bot_name' => [
+                'nullable',
+                'string',
+                'max:64',
+                'regex:/^[A-Za-z0-9_]{3,64}$/',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_string($value) || $value === '') {
+                        return;
+                    }
+
+                    $exists = Store::query()
+                        ->whereRaw('lower(telegram_bot_name) = ?', [strtolower($value)])
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('The telegram bot name has already been taken.');
+                    }
+                },
+            ],
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
             'telegram_dev_auth' => ['sometimes', 'boolean'],
         ];

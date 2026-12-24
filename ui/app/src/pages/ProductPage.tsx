@@ -1,132 +1,162 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api } from '@mysport/store-core'
-import type { ProductListResponse, ShopProduct } from '@mysport/store-core'
-import { ProductCard } from '../components/ProductCard'
-import { useI18n } from '../i18n/I18nContext'
-import { formatMoney, productImage } from '../lib/money'
-import { haptic, hapticSuccess } from '../telegram'
+import { useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import type { ShopProduct } from '@mysport/store-core'
 import { useApp } from '../AppContext'
+import { useUi } from '../UiContext'
+import { Empty, LoadError, QueryRail, TopBar } from '../components/Blocks'
+import { ContactLinks } from '../components/ContactLinks'
+import { Icon } from '../components/Icons'
+import { Photo } from '../components/Photo'
+import { useMoney } from '../components/Price'
+import { Stepper } from '../components/Stepper'
+import { StockNote } from '../components/StockNote'
+import { VariantPicker } from '../components/VariantPicker'
+import { ViewedRail } from '../components/ViewedRail'
+import { Viewer } from '../components/Viewer'
+import { useI18n } from '../i18n/I18nContext'
+import { rememberViewed } from '../lib/history'
+import { productPhotos } from '../lib/money'
+import { useQuery } from '../lib/query'
+import { shareProduct } from '../lib/share'
+import { useGo } from '../lib/transition'
+import { variantLabel } from '../lib/variants'
 
 export function ProductPage() {
   const { id } = useParams()
   const { t } = useI18n()
-  const navigate = useNavigate()
-  const { bootstrap, addToCart, toggleWishlist, wishlist } = useApp()
-  const [product, setProduct] = useState<ShopProduct | null>(null)
-  const [qty, setQty] = useState(1)
-  const [stockId, setStockId] = useState<number | null>(null)
-  const [related, setRelated] = useState<ShopProduct[]>([])
-  const [photo, setPhoto] = useState(0)
+  const { go } = useGo()
+  const { data: product, error, reload } = useQuery<ShopProduct>(`/api/shop/products/${id}`)
+
+  if (error) {
+    const missing = /not found|no query results/i.test(error)
+    return (
+      <div className="screen">
+        <TopBar />
+        {missing ? <Empty icon="bag" title={t('product.missing')} action={{ label: t('cart.continue'), run: () => go('/shop', { kind: 'tab' }) }} /> : <LoadError onRetry={reload} />}
+      </div>
+    )
+  }
+  if (!product) return <div className="screen product"><div className="gallery skeleton" /><div className="product-info skeleton"><i /><i className="short" /></div></div>
+  return <Product key={product.id} product={product} />
+}
+
+function Product({ product }: { product: ShopProduct }) {
+  const { t } = useI18n()
+  const { go } = useGo()
+  const money = useMoney()
+  const { cart, wishlist, compare, updateCartItem, removeCartItem } = useApp()
+  const { addStock, toggleWish, toggleComparison, toast, fail } = useUi()
+  const track = useRef<HTMLDivElement>(null)
+  const [slide, setSlide] = useState(0)
+  const [viewer, setViewer] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [stockId, setStockId] = useState(product.default_stock_id)
+
+  const photos = productPhotos(product)
+  const stock = product.stocks.find((item) => item.id === stockId) ?? product.stocks[0]
+  const left = stock?.left ?? 0
+  const line = cart?.items.find((item) => item.product.id === product.id && (item.stock?.id ?? null) === (stock?.id ?? null))
+  const wished = wishlist.some((item) => item.id === product.id)
+  const compared = compare.some((item) => item.id === product.id)
+  const category = product.categories.at(-1)
 
   useEffect(() => {
-    if (!id) return
-    api<ShopProduct>(`/api/shop/products/${id}`, { auth: false })
-      .then((payload) => {
-        setProduct(payload)
-        setStockId(payload.default_stock_id)
-        setPhoto(0)
-        const categoryId = payload.categories[0]?.id
-        const query = categoryId ? `?category_id=${categoryId}&limit=8` : '?limit=8'
-        return api<ProductListResponse>(`/api/shop/products${query}`, { auth: false })
-      })
-      .then((payload) => setRelated(payload.data.filter((item) => String(item.id) !== id)))
-      .catch(() => setProduct(null))
-  }, [id])
+    rememberViewed(product)
+  }, [product])
 
-  if (!product) return <div className="empty-state">{t('loading')}</div>
-
-  const photos = product.photos.length > 0 ? product.photos : product.main_image ? [product.main_image] : []
-  const stock = product.stocks.find((item) => item.id === stockId)
-  const price = stock?.price ?? product.price
-  const wished = wishlist.some((item) => item.id === product.id)
-  const image = photos[photo]?.url ?? productImage(product)
-
-  const add = async (goCheckout = false) => {
-    setBusy(true)
-    try {
-      haptic('medium')
-      await addToCart(product, qty, stockId)
-      hapticSuccess()
-      if (goCheckout) navigate('/checkout')
-    } finally {
-      setBusy(false)
-    }
-  }
+  const showSlide = (index: number, behavior: ScrollBehavior = 'smooth') => track.current?.scrollTo({ left: index * track.current.clientWidth, behavior })
 
   return (
-    <div className="stack product-page">
-      <div className="gallery">
-        <img src={image} alt={product.name} />
-        {photos.length > 1 ? (
-          <div className="gallery-dots">
-            {photos.map((item, index) => (
-              <button key={item.id} type="button" className={index === photo ? 'active' : ''} onClick={() => setPhoto(index)} />
-            ))}
-          </div>
-        ) : null}
-      </div>
+    <div className="screen product">
+      <TopBar>
+        <span className="spacer" />
+        <button type="button" className="icon-btn" onClick={() => void shareProduct(product).then((copied) => copied && toast({ text: t('link_copied') }))} aria-label={t('product.share')}><Icon name="share" /></button>
+        <button type="button" className="icon-btn" aria-pressed={compared} onClick={() => toggleComparison(product)} aria-label={t(compared ? 'product.from_compare' : 'product.to_compare')}><Icon name="compare" filled={compared} /></button>
+        <button type="button" className="icon-btn" onClick={() => go('/cart', { kind: 'tab' })} aria-label={t('product.open_cart')}><Icon name="bag" />{cart && cart.count > 0 ? <em key={cart.count}>{cart.count}</em> : null}</button>
+      </TopBar>
 
-      <div className="product-detail">
-        <p className="product-cat">{product.categories[0]?.name}</p>
-        <h2>{product.name}</h2>
-        <p className="price-lg">{formatMoney(price, bootstrap?.currency_label)}</p>
-        <p className={product.in_stock ? 'in-stock' : 'out-stock'}>
-          {product.in_stock ? t('product.in_stock') : t('product.out_of_stock')}
-        </p>
-
-        {product.stocks.length > 1 ? (
-          <div className="variant-row">
-            {product.stocks.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`chip ${stockId === item.id ? 'active' : ''}`}
-                onClick={() => setStockId(item.id)}
-              >
-                {[item.color, item.size].filter(Boolean).join(' / ') || `#${item.id}`}
+      <div className="gallery" data-hero={product.id}>
+        <div ref={track} className="gallery-track" onScroll={(event) => setSlide(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}>
+          {photos.length > 0
+            ? photos.map((photo, index) => (
+              <button key={photo.id} type="button" onClick={() => setViewer(true)} aria-label={t('product.open_photo')}>
+                <Photo src={photo.url} alt={`${product.name}. ${t('product.photo', { index: index + 1, count: photos.length })}`} eager={index === 0} />
               </button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="qty-row">
-          <span>{t('product.qty')}</span>
-          <div className="qty-ctrl">
-            <button type="button" onClick={() => setQty((value) => Math.max(1, value - 1))}>−</button>
-            <strong>{qty}</strong>
-            <button type="button" onClick={() => setQty((value) => value + 1)}>+</button>
-          </div>
+            ))
+            : <Photo src={null} />}
         </div>
-
-        <div className="action-row">
-          <button type="button" className="gold-btn" disabled={!product.in_stock || busy} onClick={() => void add()}>
-            {t('product.add')}
-          </button>
-          <button type="button" className="ghost-btn" onClick={() => void toggleWishlist(product)}>
-            {wished ? '♥' : '♡'} {t('product.wishlist')}
-          </button>
-        </div>
-
-        <button type="button" className="text-btn" disabled={!product.in_stock || busy} onClick={() => void add(true)}>
-          {t('product.buy')}
-        </button>
-
-        <h3>{t('product.description')}</h3>
-        <p className="muted">{product.description || '—'}</p>
+        <button type="button" className={`gallery-wish ${wished ? 'on' : ''}`} aria-pressed={wished} onClick={() => toggleWish(product)} aria-label={t(wished ? 'product.from_wishlist' : 'product.to_wishlist')}><Icon name="heart" filled={wished} /></button>
       </div>
-
-      {related.length > 0 ? (
-        <section>
-          <div className="section-head"><h2>{t('product.related')}</h2></div>
-          <div className="product-grid">
-            {related.map((item) => <ProductCard key={item.id} product={item} />)}
-          </div>
-        </section>
+      {photos.length > 1 ? (
+        <div className="thumbs">
+          {photos.map((photo, index) => (
+            <button key={photo.id} type="button" className="thumb" aria-current={index === slide} onClick={() => showSlide(index)} aria-label={t('product.photo', { index: index + 1, count: photos.length })}><Photo src={photo.url} /></button>
+          ))}
+        </div>
       ) : null}
 
-      <Link to="/shop" className="text-btn">{t('nav.shop')}</Link>
+      <div className="product-info">
+        {category ? <button type="button" className="link" onClick={() => go(`/shop?category_id=${category.id}`)}>{category.name}</button> : null}
+        <h2>{product.name}</h2>
+        <StockNote left={left} />
+        <VariantPicker product={product} stockId={stock?.id ?? null} onChange={setStockId} />
+
+        <div className="folds">
+          {product.description ? (
+            <details open>
+              <summary>{t('product.description')}<Icon name="down" size={20} /></summary>
+              {product.description.split(/\n{2,}/).map((text, index) => <p key={index}>{text}</p>)}
+            </details>
+          ) : null}
+          {product.stocks.length > 1 ? (
+            <details>
+              <summary>{t('product.details')}<Icon name="down" size={20} /></summary>
+              <dl className="facts">
+                {product.stocks.map((item) => (
+                  <div key={item.id}><dt>{variantLabel(item) || product.name}</dt><dd>{money(item.price)}<StockNote left={item.left} /></dd></div>
+                ))}
+              </dl>
+            </details>
+          ) : null}
+          <details>
+            <summary>{t('product.delivery')}<Icon name="down" size={20} /></summary>
+            <p>{t('product.delivery_text')}</p>
+            <ContactLinks />
+          </details>
+        </div>
+      </div>
+
+      {category ? <QueryRail title={t('product.related')} query={`category_id=${category.id}&in_stock=1&limit=12`} exclude={[product.id]} /> : null}
+      <ViewedRail exclude={product.id} />
+
+      <div className="dock">
+        <div className="dock-price">
+          <strong className="price" key={stock?.id}>{money(stock?.price ?? product.price)}</strong>
+          <span>{variantLabel(stock) || (left > 0 ? t('product.in_stock') : '')}</span>
+        </div>
+        {line ? (
+          <>
+            <Stepper value={line.quantity} max={left} onChange={(quantity) => updateCartItem(line.id, quantity, fail)} onRemove={() => removeCartItem(line.id).catch(fail)} />
+            <button type="button" className="btn primary square" onClick={() => go('/cart', { kind: 'tab' })} aria-label={t('product.open_cart')}><Icon name="bag" /></button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="btn primary"
+            disabled={left <= 0}
+            aria-busy={busy}
+            onClick={() => {
+              if (busy) return
+              setBusy(true)
+              void addStock(product, stock?.id ?? null).finally(() => setBusy(false))
+            }}
+          >
+            {left > 0 ? t('product.add') : t('product.out_of_stock')}
+          </button>
+        )}
+      </div>
+
+      {viewer && photos.length > 0 ? <Viewer photos={photos} start={slide} name={product.name} onClose={(index) => { setViewer(false); showSlide(index, 'instant') }} /> : null}
     </div>
   )
 }

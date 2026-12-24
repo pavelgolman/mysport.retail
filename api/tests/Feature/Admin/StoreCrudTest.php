@@ -144,7 +144,7 @@ class StoreCrudTest extends TestCase
         ]);
 
         $create->assertCreated()
-            ->assertJsonPath('telegram_bot_name', 'demoretailbot')
+            ->assertJsonPath('telegram_bot_name', 'DemoRetailBot')
             ->assertJsonPath('telegram_bot_token_set', true)
             ->assertJsonPath('telegram_dev_auth', true)
             ->assertJsonMissingPath('telegram_bot_token');

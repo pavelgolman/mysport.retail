@@ -1,12 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Empty, TopBar } from '../components/Blocks'
 import { useI18n } from '../i18n/I18nContext'
+import { useGo } from '../lib/transition'
 
 export function NotFoundPage() {
   const { t } = useI18n()
-  return (
-    <div className="empty-state">
-      <p>{t('not_found')}</p>
-      <Link to="/" className="gold-btn">{t('back_home')}</Link>
-    </div>
-  )
+  const { go } = useGo()
+  return <div className="screen"><TopBar /><Empty icon="search" title={t('not_found')} action={{ label: t('back_home'), run: () => go('/', { replace: true }) }} /></div>
 }

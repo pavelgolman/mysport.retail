@@ -23,7 +23,7 @@ class ResolveShop
         if ($bot !== null) {
             $store = Store::query()
                 ->with(['merchant.settings', 'contact'])
-                ->where('telegram_bot_name', $bot)
+                ->whereRaw('lower(telegram_bot_name) = ?', [strtolower($bot)])
                 ->first();
 
             abort_if($store === null && TelegramBot::isExplicit($request), 404, 'Shop was not found.');

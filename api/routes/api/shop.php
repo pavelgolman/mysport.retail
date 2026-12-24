@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Shop\CartController;
 use App\Http\Controllers\Api\Shop\CategoryController;
 use App\Http\Controllers\Api\Shop\CheckoutController;
 use App\Http\Controllers\Api\Shop\CompareController;
+use App\Http\Controllers\Api\Shop\OrderController;
 use App\Http\Controllers\Api\Shop\ProductController;
 use App\Http\Controllers\Api\Shop\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [BootstrapController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/filters', [ProductController::class, 'filters']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
 
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
@@ -37,6 +39,9 @@ Route::middleware('shop.customer')->group(function (): void {
     Route::get('/compare', [CompareController::class, 'index']);
     Route::post('/compare', [CompareController::class, 'store']);
     Route::delete('/compare/{product}', [CompareController::class, 'destroy']);
+
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     Route::post('/checkout', CheckoutController::class);
 });

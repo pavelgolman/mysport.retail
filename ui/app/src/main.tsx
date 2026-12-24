@@ -4,10 +4,12 @@ import { BrowserRouter } from 'react-router-dom'
 import { setTelegramBot } from '@mysport/store-core'
 import App from './App.tsx'
 import { telegramBotFromLocation } from './bot.ts'
+import { startTheme } from './lib/theme.ts'
 import './index.css'
 
 const bot = telegramBotFromLocation()
 if (bot) setTelegramBot(bot)
+startTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </BrowserRouter>
     ) : (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0c0d10', color: '#a79d8e', fontFamily: 'Outfit, sans-serif' }}>
+      <div className="app no-bot">
         Відкрийте Mini App за адресою /імʼя_бота
       </div>
     )}

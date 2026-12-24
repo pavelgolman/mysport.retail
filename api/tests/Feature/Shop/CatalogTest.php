@@ -135,6 +135,101 @@ class CatalogTest extends TestCase
             ->assertJsonMissing(['Блискавка']);
     }
 
+    public function test_stock_filters_match_a_single_variant(): void
+    {
+        [, $store] = $this->shopStore('shop.stockfilter.test');
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        $match = Product::factory()->create(['store_id' => $store->id]);
+        $soldOut = Product::factory()->create(['store_id' => $store->id]);
+        $split = Product::factory()->create(['store_id' => $store->id]);
+
+        $stock = fn (Product $product, string $color, string $size, float $price, int $sold) => ProductStock::factory()->create([
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'color' => $color,
+            'size' => $size,
+            'price' => $price,
+            'quantity' => 5,
+            'sold' => $sold,
+        ]);
+        $stock($match, 'Синій', 'M', 100, 0);
+        $stock($soldOut, 'Синій', 'M', 100, 5);
+        $stock($split, 'Синій', 'L', 100, 0);
+        $stock($split, 'Білий', 'M', 100, 0);
+
+        $this->withHeaders(['Referer' => 'https://shop.stockfilter.test/'])
+            ->getJson('/api/shop/products?'.http_build_query([
+                'in_stock' => 1,
+                'colors' => ['Синій'],
+                'sizes' => ['M'],
+                'price_min' => 50,
+                'price_max' => 150,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $match->id);
+    }
+
+    public function test_categories_include_the_main_image(): void
+    {
+        [, $store] = $this->shopStore('shop.categories.test');
+        Category::factory()->create(['store_id' => $store->id]);
+
+        $this->withHeaders(['Referer' => 'https://shop.categories.test/'])
+            ->getJson('/api/shop/categories')
+            ->assertOk()
+            ->assertJsonStructure(['data' => [['id', 'name', 'main_image']]]);
+    }
+
+    public function test_sorts_products_by_popularity(): void
+    {
+        [, $store] = $this->shopStore('shop.popular.test');
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        $popular = Product::factory()->create(['store_id' => $store->id]);
+        $quiet = Product::factory()->create(['store_id' => $store->id]);
+        $withoutStock = Product::factory()->create(['store_id' => $store->id]);
+        ProductStock::factory()->create(['product_id' => $popular->id, 'warehouse_id' => $warehouse->id, 'quantity' => 9, 'sold' => 7]);
+        ProductStock::factory()->create(['product_id' => $quiet->id, 'warehouse_id' => $warehouse->id, 'quantity' => 9, 'sold' => 1]);
+
+        $response = $this->withHeaders(['Referer' => 'https://shop.popular.test/'])
+            ->getJson('/api/shop/products?sort=popular')
+            ->assertOk();
+
+        $this->assertSame([$popular->id, $quiet->id, $withoutStock->id], $response->json('data.*.id'));
+    }
+
+    public function test_returns_filter_values_for_active_products_of_the_category(): void
+    {
+        [, $store] = $this->shopStore('shop.facets.test');
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        $category = Category::factory()->create(['store_id' => $store->id]);
+        $visible = Product::factory()->create(['store_id' => $store->id]);
+        $hidden = Product::factory()->inactive()->create(['store_id' => $store->id]);
+        $outside = Product::factory()->create(['store_id' => $store->id]);
+        $visible->categories()->sync([$category->id]);
+        $hidden->categories()->sync([$category->id]);
+
+        foreach ([[$visible, 'Red', 'M', 50], [$visible, 'Blue', null, 90], [$hidden, 'Green', 'S', 10], [$outside, 'Black', 'XL', 500]] as [$product, $color, $size, $price]) {
+            ProductStock::factory()->create([
+                'product_id' => $product->id,
+                'warehouse_id' => $warehouse->id,
+                'color' => $color,
+                'size' => $size,
+                'price' => $price,
+            ]);
+        }
+
+        $this->withHeaders(['Referer' => 'https://shop.facets.test/'])
+            ->getJson('/api/shop/products/filters?category_id='.$category->id)
+            ->assertOk()
+            ->assertExactJson([
+                'colors' => ['Blue', 'Red'],
+                'sizes' => ['M'],
+                'price_min' => '50.00',
+                'price_max' => '90.00',
+            ]);
+    }
+
     public function test_returns_404_for_product_from_another_store(): void
     {
         $this->shopStore('shop.show.test');

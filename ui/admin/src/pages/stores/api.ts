@@ -1,4 +1,4 @@
-import type { Paginated, Store } from '../../types.ts'
+import type { Paginated, Store, StoreWebhookInfo } from '../../types.ts'
 import { adminApi } from '../../services/adminApi.ts'
 
 export type StorePayload = {
@@ -46,6 +46,14 @@ export const storesApi = adminApi.injectEndpoints({
       query: (id) => ({ url: `/stores/${id}/logo`, method: 'DELETE' }),
       invalidatesTags: ['Stores'],
     }),
+    getStoreWebhook: build.query<StoreWebhookInfo, number | string>({
+      query: (id) => `/stores/${id}/telegram/webhook`,
+      providesTags: ['StoreWebhooks'],
+    }),
+    registerStoreWebhook: build.mutation<StoreWebhookInfo, number>({
+      query: (id) => ({ url: `/stores/${id}/telegram/webhook`, method: 'POST' }),
+      invalidatesTags: ['StoreWebhooks'],
+    }),
   }),
 })
 
@@ -57,4 +65,6 @@ export const {
   useDeleteStoreMutation,
   useUploadStoreLogoMutation,
   useDeleteStoreLogoMutation,
+  useLazyGetStoreWebhookQuery,
+  useRegisterStoreWebhookMutation,
 } = storesApi

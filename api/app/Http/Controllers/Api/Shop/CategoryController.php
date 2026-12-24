@@ -15,6 +15,7 @@ class CategoryController extends Controller
         $shop = ShopContext::from($request);
 
         $categories = $shop->store->categories()
+            ->with('mainMedia')
             ->orderBy('name')
             ->get(['id', 'name', 'parent_id', 'store_id', 'main_media_id']);
 

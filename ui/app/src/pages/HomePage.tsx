@@ -1,67 +1,116 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { api } from '@mysport/store-core'
+import { useEffect, useMemo } from 'react'
 import type { ProductListResponse, ShopProduct } from '@mysport/store-core'
+import { useApp } from '../AppContext'
+import { CardSkeletons, QueryRail, Rail, Section } from '../components/Blocks'
+import { Icon } from '../components/Icons'
+import { Photo } from '../components/Photo'
 import { ProductCard } from '../components/ProductCard'
+import { ViewedRail } from '../components/ViewedRail'
 import { useI18n } from '../i18n/I18nContext'
 import { rootCategories } from '../lib/categories'
-import { formatMoney, productImage } from '../lib/money'
-import { useApp } from '../AppContext'
+import { useViewed } from '../lib/history'
+import { useQuery } from '../lib/query'
+import { useGo } from '../lib/transition'
+import { syncOrders } from '../lib/updates'
+import type { OrderListResponse } from '../types'
 
 export function HomePage() {
   const { t } = useI18n()
+  const { go } = useGo()
   const { categories, bootstrap } = useApp()
-  const [featured, setFeatured] = useState<ShopProduct[]>([])
-  const [products, setProducts] = useState<ShopProduct[]>([])
-  const roots = useMemo(() => rootCategories(categories).slice(0, 8), [categories])
-  const hero = featured[0]
+  const viewed = useViewed()
+  const fresh = useQuery<ProductListResponse>('/api/shop/products?limit=16')
+  const orders = useQuery<OrderListResponse>('/api/shop/orders', true)
+  const roots = useMemo(() => rootCategories(categories), [categories])
+  const activeOrder = orders.data?.data.find((order) => order.status === 'new' || order.status === 'processing')
+  const interest = viewed.find((item) => item.category_id !== null)
+  // Editorial strip needs pictures: products without a photo stay in the grid below.
+  const lead = fresh.data?.data.filter((product) => product.main_image ?? product.photos[0]).slice(0, 6)
+  const leadIds = new Set(lead?.map((product) => product.id))
+  const rest = fresh.data?.data.filter((product) => !leadIds.has(product.id)).slice(0, 8)
 
   useEffect(() => {
-    api<ProductListResponse>('/api/shop/products?limit=8', { auth: false })
-      .then((payload) => setFeatured(payload.data))
-      .catch(() => setFeatured([]))
-    api<ProductListResponse>('/api/shop/products?limit=12', { auth: false })
-      .then((payload) => setProducts(payload.data))
-      .catch(() => setProducts([]))
-  }, [])
+    if (orders.data) syncOrders(orders.data.data)
+  }, [orders.data])
+
+  const boughtIds = [...new Set(orders.data?.data.filter((order) => order.status !== 'cancelled').flatMap((order) => order.items.map((item) => item.product_id)))].slice(0, 6)
 
   return (
-    <div className="stack">
-      <section className="hero-card">
-        {hero ? <img src={productImage(hero)} alt="" /> : <div className="hero-fallback" />}
-        <div className="hero-copy">
-          <p className="kicker">{t('home.kicker')}</p>
-          <h2>{hero?.name ?? t('home.title')}</h2>
-          <p>{hero ? formatMoney(hero.price, bootstrap?.currency_label) : t('home.lead')}</p>
-          <Link to={hero ? `/products/${hero.id}` : '/shop'} className="gold-btn">{t('home.see_all')}</Link>
-        </div>
-      </section>
+    <div className="screen home">
+      <header className="home-head">
+        {bootstrap?.merchant.logo ? <img src={bootstrap.merchant.logo.url} alt="" /> : null}
+        <h1>{bootstrap?.store.name}</h1>
+      </header>
+      <button type="button" className="search-entry" onClick={() => go('/search')}>
+        <Icon name="search" size={20} />{t('search.placeholder')}
+      </button>
 
-      {roots.length > 0 ? (
-        <section>
-          <div className="section-head">
-            <h2>{t('home.categories')}</h2>
-          </div>
-          <div className="chip-row">
-            {roots.map((category) => (
-              <Link key={category.id} to={`/shop?category_id=${category.id}`} className="chip">
-                {category.main_image ? <img src={category.main_image.url} alt="" /> : null}
-                <span>{category.name}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+      {activeOrder ? (
+        <button type="button" className="order-strip" onClick={() => go(`/orders/${activeOrder.id}`)}>
+          <Icon name="box" />
+          <span><strong>{t(`orders.status.${activeOrder.status}`)}</strong>{t('home.order', { id: activeOrder.id })}</span>
+          <Icon name="chevron" size={18} />
+        </button>
       ) : null}
 
-      <section>
-        <div className="section-head">
-          <h2>{t('home.featured')}</h2>
-          <Link to="/shop">{t('home.see_all')}</Link>
-        </div>
-        <div className="product-grid">
-          {products.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
-      </section>
+      {lead?.length === 0 ? null : (
+        <Section title={t('home.new')}>
+          <div className="rail lead">
+            {lead ? lead.map((product, index) => <ProductCard key={product.id} product={product} eager={index < 2} />) : <CardSkeletons count={2} />}
+          </div>
+        </Section>
+      )}
+
+      {roots.length > 0 ? (
+        <Section title={t('home.categories')} action={{ label: t('home.all'), run: () => go('/shop', { kind: 'tab', state: { categories: true } }) }}>
+          <div className="mosaic">
+            {roots.slice(0, 5).map((category) => (
+              <button key={category.id} type="button" className={category.main_image ? '' : 'plain'} onClick={() => go(`/shop?category_id=${category.id}`, { kind: 'tab' })}>
+                {category.main_image ? <Photo src={category.main_image.url} /> : null}
+                <span>{category.name}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+
+      <ViewedRail />
+
+      {interest ? (
+        <QueryRail
+          title={t('home.for_you', { name: interest.name })}
+          query={`category_id=${interest.category_id}&in_stock=1&sort=popular&limit=10`}
+          exclude={viewed.map((item) => item.id)}
+        />
+      ) : null}
+
+      {boughtIds.length > 0 ? <BuyAgain ids={boughtIds} /> : null}
+
+      <QueryRail
+        title={t('home.popular')}
+        query="sort=popular&in_stock=1&limit=10"
+        action={{ label: t('home.all'), run: () => go('/shop?sort=popular', { kind: 'tab' }) }}
+      />
+
+      {rest && rest.length > 0 ? (
+        <section className="section">
+          <div className="grid">{rest.map((product) => <ProductCard key={product.id} product={product} swipe />)}</div>
+        </section>
+      ) : null}
+      <button type="button" className="btn wide" onClick={() => go('/shop', { kind: 'tab' })}>{t('home.whole_catalog')}</button>
     </div>
   )
+}
+
+function BuyAgain({ ids }: { ids: number[] }) {
+  const { t } = useI18n()
+  const [a, b, c, d, e, f] = [0, 1, 2, 3, 4, 5].map((index) => ids[index])
+  // The number of hooks is fixed: missing ids simply do not load anything.
+  const found = [useProduct(a), useProduct(b), useProduct(c), useProduct(d), useProduct(e), useProduct(f)]
+    .filter((product): product is ShopProduct => Boolean(product?.in_stock))
+  return found.length > 0 ? <Section title={t('home.again')}><Rail products={found} /></Section> : null
+}
+
+function useProduct(id: number | undefined) {
+  return useQuery<ShopProduct>(id === undefined ? null : `/api/shop/products/${id}`).data
 }

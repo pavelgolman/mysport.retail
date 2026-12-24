@@ -1,42 +1,47 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { uk, type Messages } from './uk'
+import { createContext, useContext, type ReactNode } from 'react'
+import { uk } from './uk'
+
+type Vars = Record<string, string | number>
 
 type I18nValue = {
-  t: (path: string, vars?: Record<string, string | number>) => string
-  messages: Messages
+  t: (path: string, vars?: Vars) => string
+  /** Counted phrase from the `plural` section. */
+  tn: (key: keyof typeof uk.plural, count: number) => string
 }
 
-const I18nContext = createContext<I18nValue | null>(null)
+const rules = new Intl.PluralRules('uk')
 
-function lookup(source: unknown, path: string): unknown {
+function lookup(path: string): unknown {
   return path.split('.').reduce<unknown>((acc, key) => {
     if (acc && typeof acc === 'object' && key in acc) {
       return (acc as Record<string, unknown>)[key]
     }
     return undefined
-  }, source)
+  }, uk)
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const value = useMemo<I18nValue>(() => ({
-    messages: uk,
-    t: (path, vars) => {
-      const found = lookup(uk, path)
-      let text = typeof found === 'string' ? found : path
-      if (vars) {
-        for (const [key, val] of Object.entries(vars)) {
-          text = text.replaceAll(`{{${key}}}`, String(val))
-        }
-      }
-      return text
-    },
-  }), [])
+function fill(text: string, vars: Vars = {}) {
+  return Object.entries(vars).reduce((acc, [key, value]) => acc.replaceAll(`{{${key}}}`, String(value)), text)
+}
 
+const value: I18nValue = {
+  t: (path, vars) => {
+    const found = lookup(path)
+    return fill(typeof found === 'string' ? found : path, vars)
+  },
+  tn: (key, count) => {
+    const forms = uk.plural[key]
+    const form = rules.select(count)
+    return fill(form === 'one' || form === 'few' ? forms[form] : forms.many, { count })
+  },
+}
+
+const I18nContext = createContext<I18nValue>(value)
+
+export function I18nProvider({ children }: { children: ReactNode }) {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
 export function useI18n() {
-  const value = useContext(I18nContext)
-  if (!value) throw new Error('i18n is not ready')
-  return value
+  return useContext(I18nContext)
 }

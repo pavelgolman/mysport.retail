@@ -140,6 +140,16 @@ class TelegramAuthTest extends TestCase
             ->assertJsonPath('store.id', $store->id);
     }
 
+    public function test_shop_resolves_mixed_case_bot_name(): void
+    {
+        [, $store] = $this->shopStore('shop.mixedbot.test', 'BudynokTkanynBot');
+
+        $this->withHeaders(['X-Telegram-Bot' => 'budynoktkanynbot'])
+            ->getJson('/api/shop')
+            ->assertOk()
+            ->assertJsonPath('store.id', $store->id);
+    }
+
     public function test_unknown_mini_app_bot_does_not_fall_back_to_store_domain(): void
     {
         $this->shopStore('127.0.0.1', 'knownretailbot');

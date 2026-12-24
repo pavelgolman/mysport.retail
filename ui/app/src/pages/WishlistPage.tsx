@@ -1,29 +1,22 @@
-import { Link } from 'react-router-dom'
+import { useApp } from '../AppContext'
+import { CardSkeletons, Empty, TopBar } from '../components/Blocks'
 import { ProductCard } from '../components/ProductCard'
 import { useI18n } from '../i18n/I18nContext'
-import { useApp } from '../AppContext'
+import { useGo } from '../lib/transition'
 
 export function WishlistPage() {
-  const { t } = useI18n()
+  const { t, tn } = useI18n()
+  const { go } = useGo()
   const { wishlist, listsReady } = useApp()
 
-  if (!listsReady) return <div className="empty-state">{t('loading')}</div>
-
-  if (wishlist.length === 0) {
-    return (
-      <div className="empty-state">
-        <p>{t('wishlist.empty')}</p>
-        <Link to="/shop" className="gold-btn">{t('cart.continue')}</Link>
-      </div>
-    )
-  }
-
   return (
-    <div className="stack">
-      <div className="section-head"><h2>{t('wishlist.title')}</h2></div>
-      <div className="product-grid">
-        {wishlist.map((product) => <ProductCard key={product.id} product={product} />)}
-      </div>
+    <div className="screen">
+      <TopBar title={t('wishlist.title')} back={false}>{wishlist.length > 0 ? <span className="count">{tn('goods', wishlist.length)}</span> : null}</TopBar>
+      {listsReady && wishlist.length === 0 ? (
+        <Empty icon="heart" title={t('wishlist.empty')} hint={t('wishlist.empty_hint')} action={{ label: t('cart.continue'), run: () => go('/shop', { kind: 'tab', state: { tab: true } }) }} />
+      ) : (
+        <div className="grid">{listsReady ? wishlist.map((product) => <ProductCard key={product.id} product={product} swipe />) : <CardSkeletons count={4} />}</div>
+      )}
     </div>
   )
 }

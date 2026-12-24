@@ -2,6 +2,8 @@
 
 Мобільна вітрина магазину для Telegram. URL має вигляд `https://app.retail.mysport.global/<telegram_bot_name>`. API знаходить магазин за `stores.telegram_bot_name`, а підпис `initData` перевіряє токеном `stores.telegram_bot_token`.
 
+Посилання на екрани: `https://t.me/<bot>?startapp=product_12`, `category_5`, `order_7` або `cart`. Для них у BotFather має бути налаштований Main Mini App.
+
 ## Запуск
 
 ```bash

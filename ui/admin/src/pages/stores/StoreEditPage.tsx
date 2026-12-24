@@ -12,6 +12,8 @@ import {
   useCreateStoreMutation,
   useDeleteStoreLogoMutation,
   useGetStoreQuery,
+  useLazyGetStoreWebhookQuery,
+  useRegisterStoreWebhookMutation,
   useUpdateStoreMutation,
   useUploadStoreLogoMutation,
 } from './api.ts'
@@ -30,6 +32,9 @@ export default function StoreEditPage() {
   const [updateStore] = useUpdateStoreMutation()
   const [uploadLogo] = useUploadStoreLogoMutation()
   const [deleteLogo] = useDeleteStoreLogoMutation()
+  const [checkWebhook, { isFetching: checkingWebhook }] = useLazyGetStoreWebhookQuery()
+  const [registerWebhook, { isLoading: registeringWebhook }] = useRegisterStoreWebhookMutation()
+  const [webhookInfo, setWebhookInfo] = useState<string | null>(null)
 
   const [merchantId, setMerchantId] = useState<number | ''>('')
   const [domain, setDomain] = useState('')
@@ -141,6 +146,45 @@ export default function StoreEditPage() {
                 type="password"
                 helperText={store?.telegram_bot_token_set ? t('admin.stores.telegram_bot_token_set') : undefined}
               />
+              {isEdit ? (
+                <Stack spacing={1.5}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                    <Button
+                      variant="outlined"
+                      disabled={registeringWebhook || !store?.telegram_bot_token_set}
+                      onClick={() => {
+                        void registerWebhook(Number(id))
+                          .unwrap()
+                          .then((info) => {
+                            setWebhookInfo(`${info.url || info.expected_url} · ${t('admin.stores.webhook_pending')}: ${info.pending_update_count}`)
+                            toast(t('admin.stores.webhook_ok'), 'success')
+                          })
+                          .catch((err) => toast(errorText(err, t('app.common.error')), 'error'))
+                      }}
+                    >
+                      {t('admin.stores.webhook_register')}
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      disabled={checkingWebhook || !store?.telegram_bot_token_set}
+                      onClick={() => {
+                        void checkWebhook(Number(id))
+                          .unwrap()
+                          .then((info) => {
+                            const error = info.last_error_message ? ` · ${t('admin.stores.webhook_error')}: ${info.last_error_message}` : ''
+                            setWebhookInfo(`${info.url || '—'} · ${t('admin.stores.webhook_pending')}: ${info.pending_update_count}${error}`)
+                          })
+                          .catch((err) => toast(errorText(err, t('app.common.error')), 'error'))
+                      }}
+                    >
+                      {t('admin.stores.webhook_check')}
+                    </Button>
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {webhookInfo || t('admin.stores.webhook_empty')}
+                  </Typography>
+                </Stack>
+              ) : null}
               <TextField
                 select
                 label={t('admin.stores.telegram_dev_auth')}
