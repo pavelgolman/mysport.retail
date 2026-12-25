@@ -10,10 +10,13 @@ use App\Models\Store;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class PromProductImporter
 {
     private const USER_AGENT = 'Mozilla/5.0 (compatible; MySportRetailImporter/1.0)';
+
+    private const ORIGINAL_MIN_BYTES = 20_000;
 
     public function __construct(private PromProxyClient $proxy) {}
 
@@ -145,7 +148,7 @@ class PromProductImporter
      * @param  callable(int, int): void|null  $progress
      * @return array{updated: int, skipped: int, failed: int, total: int}
      */
-    public function refreshPhotos(Store $store, string $source, ?callable $progress = null): array
+    public function refreshPhotos(Store $store, string $source, ?callable $progress = null, bool $force = false): array
     {
         $origin = rtrim($source, '/');
         $urlsById = [];
@@ -159,6 +162,7 @@ class PromProductImporter
         }
 
         $products = Product::query()
+            ->with('media')
             ->where('store_id', $store->id)
             ->whereNotNull('external_id')
             ->orderBy('id')
@@ -174,6 +178,14 @@ class PromProductImporter
             $pending = [];
 
             foreach ($chunk as $product) {
+                if (! $force && $this->photosAreOriginal($product)) {
+                    $skipped++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
+                }
+
                 $url = $urlsById[(string) $product->external_id] ?? null;
 
                 if ($url === null) {
@@ -217,7 +229,7 @@ class PromProductImporter
                 try {
                     $this->storePhotos($product, $images, true);
                     $updated++;
-                } catch (RuntimeException) {
+                } catch (Throwable) {
                     $failed++;
                 }
 
@@ -491,11 +503,15 @@ class PromProductImporter
 
         try {
             foreach ($urls as $index => $url) {
-                $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-                    ->withOptions(['proxy' => null])
-                    ->timeout(40)
-                    ->retry(2, 400)
-                    ->get($url);
+                try {
+                    $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                        ->withOptions(['proxy' => null])
+                        ->timeout(40)
+                        ->retry(2, 400, throw: false)
+                        ->get($url);
+                } catch (Throwable) {
+                    throw new RuntimeException("Failed to download product photo {$url}.");
+                }
 
                 if ($response->failed() || $response->body() === '') {
                     throw new RuntimeException("Failed to download product photo {$url}.");
@@ -537,6 +553,23 @@ class PromProductImporter
                 @unlink($file['path']);
             }
         }
+    }
+
+    private function photosAreOriginal(Product $product): bool
+    {
+        $photos = $product->getMedia('photos');
+
+        if ($photos->isEmpty()) {
+            return false;
+        }
+
+        foreach ($photos as $photo) {
+            if ((int) $photo->size < self::ORIGINAL_MIN_BYTES) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function receiveStock(Product $product, Warehouse $warehouse, string $price, int $quantity): bool

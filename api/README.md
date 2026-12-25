@@ -71,7 +71,7 @@ php artisan prom:import-categories domtkani --store=shop.retail.mysport.global
 php artisan prom:import-products domtkani --store=shop.retail.mysport.global
 ```
 
-Перекачка оригиналов фото уже импортированных товаров (страницы через прокси, файлы напрямую):
+Перекачка оригиналов фото уже импортированных товаров (страницы через прокси, файлы напрямую). Товары, у которых все фото уже больше 20 КБ, пропускаются. Повторная полная перекачка: `--force`.
 
 ```bash
 php artisan prom:refresh-product-photos domtkani --store=shop.retail.mysport.global

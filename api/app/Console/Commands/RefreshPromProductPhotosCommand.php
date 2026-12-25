@@ -13,7 +13,8 @@ class RefreshPromProductPhotosCommand extends Command
     protected $signature = 'prom:refresh-product-photos
                             {merchant=domtkani : Merchant key}
                             {--store= : Store domain}
-                            {--source=https://domtkanidnepr.prom.ua : Prom shop origin}';
+                            {--source=https://domtkanidnepr.prom.ua : Prom shop origin}
+                            {--force : Re-download photos even if they are already original size}';
 
     protected $description = 'Re-download original Prom.ua product photos for already imported products';
 
@@ -62,6 +63,7 @@ class RefreshPromProductPhotosCommand extends Command
 
                     $bar->setProgress($done);
                 },
+                (bool) $this->option('force'),
             );
         } catch (RuntimeException $exception) {
             $bar?->finish();

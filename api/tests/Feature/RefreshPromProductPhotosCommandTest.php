@@ -68,6 +68,81 @@ class RefreshPromProductPhotosCommandTest extends TestCase
         });
     }
 
+    public function test_it_skips_products_whose_photos_are_already_original_size(): void
+    {
+        Storage::fake('s3-public');
+        $this->fakePromCatalog();
+        Settings::current()->update([
+            'proxy_url' => 'http://user:pass@127.0.0.1:8080',
+        ]);
+
+        $merchant = Merchant::factory()->create(['key' => 'domtkani']);
+        $store = Store::factory()->create([
+            'merchant_id' => $merchant->id,
+            'domain' => 'shop.retail.mysport.global',
+        ]);
+        $product = Product::factory()->create([
+            'store_id' => $store->id,
+            'external_id' => '100',
+            'name' => 'Тканина Поплін',
+        ]);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'prom-orig-');
+        $this->assertNotFalse($tmp);
+        file_put_contents($tmp, $this->jpeg(640, 640));
+        $product->addMedia($tmp)->usingFileName('prom-100-1.jpg')->toMediaCollection('photos');
+        $product->forceFill(['main_media_id' => $product->getFirstMedia('photos')?->id])->save();
+
+        $this->artisan('prom:refresh-product-photos', [
+            'merchant' => 'domtkani',
+            '--store' => 'shop.retail.mysport.global',
+        ])->assertSuccessful();
+
+        $this->assertCount(1, $product->refresh()->getMedia('photos'));
+        $this->assertSame('prom-100-1.jpg', $product->getFirstMedia('photos')?->file_name);
+
+        Http::assertNotSent(function (Request $request): bool {
+            return $request->url() === 'https://domtkanidnepr.prom.ua/ua/p100-poplin';
+        });
+        Http::assertNotSent(function (Request $request): bool {
+            return str_starts_with($request->url(), 'https://images.prom.ua/');
+        });
+    }
+
+    public function test_it_continues_when_a_prom_photo_returns_not_found(): void
+    {
+        Storage::fake('s3-public');
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://domtkanidnepr.prom.ua/sitemap.xml' => Http::response($this->sitemapIndex(), 200),
+            'https://domtkanidnepr.prom.ua/sitemap_products-0.xml' => Http::response($this->productsSitemap(), 200),
+            'https://domtkanidnepr.prom.ua/ua/p100-poplin' => Http::response($this->productPage(), 200),
+            'https://images.prom.ua/555_poplin.jpg' => Http::response($this->jpeg(), 200, ['Content-Type' => 'image/jpeg']),
+            'https://images.prom.ua/556_poplin-extra.jpg' => Http::response('Not found', 404),
+        ]);
+        Settings::current()->update([
+            'proxy_url' => 'http://user:pass@127.0.0.1:8080',
+        ]);
+
+        $merchant = Merchant::factory()->create(['key' => 'domtkani']);
+        $store = Store::factory()->create([
+            'merchant_id' => $merchant->id,
+            'domain' => 'shop.retail.mysport.global',
+        ]);
+        Product::factory()->create([
+            'store_id' => $store->id,
+            'external_id' => '100',
+            'name' => 'Тканина Поплін',
+        ]);
+
+        $this->artisan('prom:refresh-product-photos', [
+            'merchant' => 'domtkani',
+            '--store' => 'shop.retail.mysport.global',
+        ])
+            ->expectsOutputToContain('Failed')
+            ->assertFailed();
+    }
+
     public function test_it_fails_when_proxy_url_is_missing(): void
     {
         Settings::current()->update([
@@ -146,8 +221,29 @@ class RefreshPromProductPhotosCommandTest extends TestCase
             XML;
     }
 
-    private function jpeg(): string
+    private function jpeg(int $width = 1, int $height = 1): string
     {
-        return base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+        if ($width === 1 && $height === 1) {
+            return base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+        }
+
+        $image = imagecreatetruecolor($width, $height);
+        $this->assertNotFalse($image);
+
+        for ($x = 0; $x < $width; $x += 8) {
+            for ($y = 0; $y < $height; $y += 8) {
+                $color = imagecolorallocate($image, ($x * 13) % 256, ($y * 7) % 256, ($x + $y) % 256);
+                imagefilledrectangle($image, $x, $y, $x + 7, $y + 7, $color);
+            }
+        }
+
+        ob_start();
+        imagejpeg($image, quality: 90);
+        $jpeg = ob_get_clean();
+        imagedestroy($image);
+
+        $this->assertNotFalse($jpeg);
+
+        return $jpeg;
     }
 }
