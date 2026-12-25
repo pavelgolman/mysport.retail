@@ -13,6 +13,8 @@ class StoreResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $delivery = $this->resolvedDeliverySettings();
+
         return [
             'id' => $this->id,
             'merchant_id' => $this->merchant_id,
@@ -23,6 +25,7 @@ class StoreResource extends JsonResource
             'telegram_bot_name' => $this->telegram_bot_name,
             'telegram_bot_token_set' => filled($this->telegram_bot_token),
             'telegram_dev_auth' => (bool) $this->telegram_dev_auth,
+            'delivery' => $delivery->toAdminArray(),
             'contacts' => $this->resolvedContacts(),
             'merchant' => MerchantResource::make($this->whenLoaded('merchant')),
             'logo' => $this->when(

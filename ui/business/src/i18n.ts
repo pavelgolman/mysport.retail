@@ -35,7 +35,14 @@ export const uk = {
     status: 'Статус',
     customer: 'Клієнт',
     phone: 'Телефон',
+    delivery: 'Доставка',
     items: 'Позиції',
+    methods: {
+      novaposhtaua: 'Нова Пошта',
+      meestexpress: 'Meest Express',
+      ukrposhta: 'Укрпошта',
+      pickup: 'Самовивіз',
+    },
     save: 'Зберегти статус',
     statuses: {
       new: 'Нове',

@@ -14,7 +14,7 @@ class StoreLogoController extends Controller
     {
         $store->addMedia($request->file('logo'))->toMediaCollection('logo');
 
-        return StoreResource::make($store->refresh()->load(['merchant.media', 'media']))
+        return StoreResource::make($store->refresh()->load(['merchant.media', 'media', 'contact', 'deliverySettings']))
             ->response()
             ->setStatusCode(201);
     }
@@ -23,6 +23,6 @@ class StoreLogoController extends Controller
     {
         $store->clearMediaCollection('logo');
 
-        return StoreResource::make($store->refresh()->load(['merchant.media', 'media']));
+        return StoreResource::make($store->refresh()->load(['merchant.media', 'media', 'contact', 'deliverySettings']));
     }
 }

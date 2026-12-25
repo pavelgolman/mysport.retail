@@ -9,6 +9,7 @@ use App\Support\ShopCart;
 use App\Support\ShopContext;
 use App\Support\ShopCustomer;
 use App\Support\ShopThemes;
+use App\Support\StoreDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,6 +18,7 @@ class BootstrapController extends Controller
     public function show(Request $request): JsonResponse
     {
         $shop = ShopContext::from($request);
+        $shop->store->loadMissing(['contact', 'contacts', 'deliverySettings']);
         $merchant = $shop->merchant->loadMissing('media');
         $logo = $merchant->getFirstMedia('logo');
 
@@ -41,6 +43,7 @@ class BootstrapController extends Controller
                 'landing_domain' => $shop->store->landing_domain,
                 'theme' => ShopThemes::resolve($shop->store->theme),
                 'contacts' => $shop->store->resolvedContacts(),
+                'delivery_methods' => StoreDelivery::methods($shop->store),
             ],
         ]);
     }

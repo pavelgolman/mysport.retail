@@ -17,6 +17,7 @@ import {
   useUpdateStoreMutation,
   useUploadStoreLogoMutation,
 } from './api.ts'
+import StoreDeliveryForm from './StoreDeliveryForm.tsx'
 
 const STORE_THEMES = ['nest', 'evara', 'hanne', 'premium'] as const
 
@@ -227,6 +228,11 @@ export default function StoreEditPage() {
             </Stack>
           )}
         </Surface>
+        {isEdit && store ? (
+          <Surface sx={{ p: { xs: 2, sm: 3 } }}>
+            <StoreDeliveryForm store={store} />
+          </Surface>
+        ) : null}
       </Stack>
     </PageContainer>
   )

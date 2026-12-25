@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { DeliveryFields, deliveryComplete, deliveryPayload, emptyDelivery, type DeliveryValue } from '@mysport/store-core'
 import { useApp } from '../AppContext'
 import { useUi } from '../UiContext'
 import { Empty, TopBar } from '../components/Blocks'
@@ -26,14 +27,20 @@ export function CheckoutPage() {
   const { t, tn } = useI18n()
   const { go, back } = useGo()
   const money = useMoney()
-  const { cart, customer, listsReady, checkout } = useApp()
+  const { cart, customer, listsReady, checkout, bootstrap } = useApp()
+  const methods = bootstrap?.store.delivery_methods ?? []
   const { fail } = useUi()
   const form = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState({ name: customer?.name ?? '', phone: customer?.phone ?? '', email: customer?.email ?? '' })
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [delivery, setDelivery] = useState<DeliveryValue>(() => emptyDelivery(methods))
   const count = cart?.count ?? 0
+
+  useEffect(() => {
+    if (!delivery.method && methods.length > 0) setDelivery(emptyDelivery(methods))
+  }, [delivery.method, methods])
 
   useEffect(() => {
     setClosingConfirmation(true)
@@ -50,10 +57,15 @@ export function CheckoutPage() {
       form.current?.querySelector<HTMLInputElement>(`[name="${wrong}"]`)?.focus()
       return
     }
+    if (!deliveryComplete(methods, delivery)) {
+      hapticResult('error')
+      setError(t('checkout.delivery_error'))
+      return
+    }
     setError(null)
     setBusy(true)
     try {
-      const order = await checkout({ name: values.name.trim(), phone: values.phone.trim(), email: values.email.trim() || undefined })
+      const order = await checkout({ name: values.name.trim(), phone: values.phone.trim(), email: values.email.trim() || undefined, ...deliveryPayload(methods, delivery) })
       hapticResult('success')
       go(`/orders/${order.id}`, { replace: true, state: { placed: true } })
     } catch (err) {
@@ -99,6 +111,25 @@ export function CheckoutPage() {
           </button>
         ) : null}
         {field('email', { type: 'email', inputMode: 'email', autoComplete: 'email', enterKeyHint: 'done' })}
+        <DeliveryFields
+          methods={methods}
+          value={delivery.method ? delivery : emptyDelivery(methods)}
+          onChange={setDelivery}
+          labels={{
+            title: t('checkout.delivery'),
+            method: t('checkout.delivery'),
+            city: t('checkout.city'),
+            point: t('checkout.point'),
+            pickup: t('checkout.pickup'),
+            empty: t('checkout.points_empty'),
+            methods: {
+              novaposhtaua: t('checkout.novaposhtaua'),
+              meestexpress: t('checkout.meestexpress'),
+              ukrposhta: t('checkout.ukrposhta'),
+              pickup: t('checkout.pickup_method'),
+            },
+          }}
+        />
       </section>
 
       <section className="section">
@@ -109,7 +140,7 @@ export function CheckoutPage() {
         </div>
         <dl className="totals">
           <div><dt>{tn('goods', count)}</dt><dd>{money(cart?.subtotal)}</dd></div>
-          <div><dt>{t('cart.delivery')}</dt><dd>{t('cart.delivery_value')}</dd></div>
+          <div><dt>{t('cart.delivery')}</dt><dd>{methods.length > 0 && delivery.method ? t(`checkout.${delivery.method === 'pickup' ? 'pickup_method' : delivery.method}`) : t('cart.delivery_value')}</dd></div>
         </dl>
       </section>
 

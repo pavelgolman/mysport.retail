@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useShop } from '@mysport/store-core'
+import { DeliveryFields, deliveryComplete, deliveryPayload, deliverySummary, emptyDelivery, useShop, type DeliveryValue } from '@mysport/store-core'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icons'
 import { Price } from '../components/Price'
@@ -13,7 +13,9 @@ type Field = 'name' | 'email' | 'phone'
 export function CheckoutPage() {
   const { t } = useI18n()
   const { cart, bootstrap, customer, listsReady, checkout } = useShop()
+  const methods = bootstrap?.store.delivery_methods ?? []
   const [values, setValues] = useState({ name: customer?.name ?? '', email: customer?.email ?? '', phone: customer?.phone ?? '' })
+  const [delivery, setDelivery] = useState<DeliveryValue>(() => emptyDelivery(methods))
   const [touched, setTouched] = useState<Record<Field, boolean>>({ name: false, email: false, phone: false })
   const [step, setStep] = useState<1 | 2>(1)
   const [submitting, setSubmitting] = useState(false)
@@ -22,6 +24,10 @@ export function CheckoutPage() {
   const [summaryOpen, setSummaryOpen] = useState(false)
   const signedIn = Boolean(customer && !customer.is_guest)
   const emailOptional = Boolean(customer?.telegram_id)
+
+  useEffect(() => {
+    if (!delivery.method && methods.length > 0) setDelivery(emptyDelivery(methods))
+  }, [delivery.method, methods])
 
   const errors: Partial<Record<Field, string>> = {}
   if (values.name.trim().length < 2) errors.name = t('checkout.err_name')
@@ -58,7 +64,12 @@ export function CheckoutPage() {
   const toReview = (event: FormEvent) => {
     event.preventDefault()
     setTouched({ name: true, email: true, phone: true })
+    if (!deliveryComplete(methods, delivery)) {
+      setServerError(t('checkout.delivery_error'))
+      return
+    }
     if (valid) {
+      setServerError(null)
       setStep(2)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
@@ -68,7 +79,7 @@ export function CheckoutPage() {
     setSubmitting(true)
     setServerError(null)
     try {
-      const result = await checkout({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim() || undefined })
+      const result = await checkout({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim() || undefined, ...deliveryPayload(methods, delivery) })
       setOrder({ ...result, email: values.email.trim() })
     } catch (error) {
       setServerError(error instanceof Error ? error.message : t('toast.error'))
@@ -146,6 +157,26 @@ export function CheckoutPage() {
                 {field('email', t('checkout.email'), { type: 'email', autoComplete: 'email', inputMode: 'email', hint: t('checkout.email_hint'), required: !emailOptional })}
                 {field('phone', t('checkout.phone'), { type: 'tel', autoComplete: 'tel', inputMode: 'tel', hint: t('checkout.phone_hint') })}
               </div>
+              <DeliveryFields
+                methods={methods}
+                value={delivery.method ? delivery : emptyDelivery(methods)}
+                onChange={setDelivery}
+                labels={{
+                  title: t('checkout.delivery'),
+                  method: t('checkout.delivery'),
+                  city: t('checkout.city'),
+                  point: t('checkout.point'),
+                  pickup: t('checkout.pickup'),
+                  empty: t('checkout.points_empty'),
+                  methods: {
+                    novaposhtaua: t('checkout.novaposhtaua'),
+                    meestexpress: t('checkout.meestexpress'),
+                    ukrposhta: t('checkout.ukrposhta'),
+                    pickup: t('checkout.pickup_method'),
+                  },
+                }}
+              />
+              {serverError && step === 1 ? <p className="alert" role="alert">{serverError}</p> : null}
               <button type="submit" className="btn btn-lg btn-block">{t('checkout.continue')}<Icon name="arrowRight" size={18} /></button>
             </form>
           ) : (
@@ -157,7 +188,16 @@ export function CheckoutPage() {
                 </div>
                 <button type="button" className="link-btn" onClick={() => setStep(1)}>{t('checkout.edit')}</button>
               </div>
-              <p className="notice"><Icon name="truck" size={18} />{t('checkout.delivery_note')}</p>
+              {methods.length > 0 ? (
+                <div className="review-block">
+                  <div>
+                    <h2 className="h-sub">{t('checkout.delivery')}</h2>
+                    <p>{delivery.method === 'pickup' ? t('checkout.pickup_method') : t(`checkout.${delivery.method}`)}{deliverySummary(delivery.method, delivery.city, delivery.point, methods.find((method) => method.id === 'pickup')?.address) ? <><br />{deliverySummary(delivery.method, delivery.city, delivery.point, methods.find((method) => method.id === 'pickup')?.address)}</> : null}</p>
+                  </div>
+                </div>
+              ) : (
+                <p className="notice"><Icon name="truck" size={18} />{t('checkout.delivery_note')}</p>
+              )}
               {serverError ? <p className="alert" role="alert">{serverError}</p> : null}
               <button type="button" className={`btn btn-lg btn-block${submitting ? ' is-loading' : ''}`} disabled={submitting} onClick={() => void submit()}>
                 {submitting ? t('checkout.submitting') : t('checkout.submit')}

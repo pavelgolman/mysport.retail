@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Support\ShopCart;
 use App\Support\ShopContext;
+use App\Support\StoreDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,7 @@ class CheckoutController extends Controller
     public function __invoke(CheckoutRequest $request): JsonResponse
     {
         $shop = ShopContext::from($request);
+        $shop->store->loadMissing(['contact', 'contacts', 'deliverySettings']);
         $cart = ShopCart::for($shop->customer, $shop);
         $cart->load(['items.product.stocks', 'items.stock']);
 
@@ -72,9 +74,16 @@ class CheckoutController extends Controller
             }
 
             $order->update(['total' => $total]);
+
+            $delivery = StoreDelivery::snapshot($shop->store, $request->validated());
+
+            if ($delivery !== null) {
+                $order->delivery()->create($delivery);
+            }
+
             $cart->items()->delete();
 
-            return $order->load('items');
+            return $order->load(['items', 'delivery']);
         });
 
         return response()->json([
@@ -82,6 +91,7 @@ class CheckoutController extends Controller
             'status' => $order->status,
             'currency' => $order->currency,
             'total' => number_format((float) $order->total, 2, '.', ''),
+            'delivery' => $order->delivery?->toSnapshotArray(),
             'items' => $order->items->map(fn ($item) => [
                 'name' => $item->name,
                 'quantity' => $item->quantity,

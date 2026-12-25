@@ -22,6 +22,7 @@ class ShopOrderResource extends JsonResource
             'total' => number_format((float) $this->total, 2, '.', ''),
             'name' => $this->name,
             'phone' => $this->phone,
+            'delivery' => $this->delivery?->toSnapshotArray(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [

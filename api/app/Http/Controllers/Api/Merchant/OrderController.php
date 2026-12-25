@@ -23,7 +23,7 @@ class OrderController extends Controller
         }
 
         $orders = Order::query()
-            ->with(['store', 'customer'])
+            ->with(['store', 'customer', 'delivery'])
             ->where('merchant_id', $merchantId)
             ->when($storeId !== null, fn ($query) => $query->where('store_id', $storeId))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
@@ -51,7 +51,7 @@ class OrderController extends Controller
     {
         abort_unless($order->merchant_id === MerchantStore::merchantId(), 404);
 
-        return MerchantOrderResource::make($order->load(['store', 'customer', 'items']));
+        return MerchantOrderResource::make($order->load(['store', 'customer', 'items', 'delivery']));
     }
 
     public function update(UpdateOrderRequest $request, Order $order): MerchantOrderResource
@@ -62,7 +62,7 @@ class OrderController extends Controller
             'status' => $request->validated('status'),
         ]);
 
-        return MerchantOrderResource::make($order->refresh()->load(['store', 'customer', 'items']));
+        return MerchantOrderResource::make($order->refresh()->load(['store', 'customer', 'items', 'delivery']));
     }
 
     private function perPage(Request $request): int

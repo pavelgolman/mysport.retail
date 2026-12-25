@@ -3,12 +3,19 @@ export type {
   CartItem,
   CartPayload,
   Customer,
+  DeliveryMethodId,
+  DeliveryPayload,
   Media,
   ProductListResponse,
   ShopBootstrap,
   ShopCategory,
+  ShopDeliveryMethod,
+  ShopPickupContact,
+  OrderDelivery,
   ShopProduct,
   ShopStock,
 } from './api/types'
+export { DeliveryFields, type DeliveryLabels } from './DeliveryFields'
+export { deliveryComplete, deliveryPayload, deliverySummary, emptyDelivery, type DeliveryValue } from './delivery'
 export { ShopProvider, useShop } from './ShopContext'
 export { ShopSpinner } from './ShopSpinner'

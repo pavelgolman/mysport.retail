@@ -22,7 +22,7 @@ class ResolveShop
 
         if ($bot !== null) {
             $store = Store::query()
-                ->with(['merchant.settings', 'contact'])
+                ->with(['merchant.settings', 'contact', 'contacts'])
                 ->whereRaw('lower(telegram_bot_name) = ?', [strtolower($bot)])
                 ->first();
 
@@ -35,7 +35,7 @@ class ResolveShop
             abort_if($host === null, 404, 'Shop host was not found.');
 
             $store = Store::query()
-                ->with(['merchant.settings', 'contact'])
+                ->with(['merchant.settings', 'contact', 'contacts'])
                 ->where('domain', $host)
                 ->first();
         }

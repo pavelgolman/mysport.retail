@@ -439,7 +439,7 @@ th, td { padding: 16px; border-bottom: 1px solid var(--line); text-align: left; 
 .gallery img { max-height: 380px; object-fit: contain; }
 
 .form { display: grid; gap: 12px; }
-.form input, .form select, .toolbar select {
+.form input:not([type="radio"]), .form select, .toolbar select, .delivery-field input {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -566,3 +566,22 @@ th, td { padding: 16px; border-bottom: 1px solid var(--line); text-align: left; 
   .hero h1 { font-size: 28px; }
   .hero p { font-size: 16px; }
 }
+
+.delivery-fields { display: grid; gap: 10px; }
+.delivery-title { margin: 4px 0 0; font-weight: 700; }
+.delivery-methods { display: grid; gap: 8px; }
+.delivery-method {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.delivery-method.is-active { border-color: var(--ink, #222); }
+.delivery-method input { width: auto; margin: 0; }
+.delivery-field { display: grid; gap: 6px; }
+.delivery-suggest { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.delivery-suggest button { width: 100%; text-align: left; padding: 10px 12px; border: 0; background: transparent; cursor: pointer; }
+.delivery-pickup, .delivery-empty { margin: 0; opacity: 0.75; }

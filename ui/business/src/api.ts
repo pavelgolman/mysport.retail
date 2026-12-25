@@ -45,12 +45,21 @@ export type ProductStock = {
   left: number
 }
 
+export type OrderDelivery = {
+  delivery_method?: string | null
+  store_contact_id?: number | null
+  delivery_city?: string | null
+  delivery_point?: string | null
+  delivery_address?: string | null
+}
+
 export type Order = {
   id: number
   store_id: number
   name: string
   email?: string | null
   phone?: string | null
+  delivery?: OrderDelivery | null
   currency: string
   total: string
   status: string

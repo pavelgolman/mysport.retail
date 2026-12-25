@@ -28,9 +28,13 @@ class UpdateStoreRequest extends FormRequest
                 : null,
         ]);
 
+        $payload = $this->all();
+
         if (! $this->filled('telegram_bot_token')) {
-            $this->request->remove('telegram_bot_token');
+            unset($payload['telegram_bot_token']);
         }
+
+        $this->replace($payload);
     }
 
     /**

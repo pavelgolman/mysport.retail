@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Shop\CartController;
 use App\Http\Controllers\Api\Shop\CategoryController;
 use App\Http\Controllers\Api\Shop\CheckoutController;
 use App\Http\Controllers\Api\Shop\CompareController;
+use App\Http\Controllers\Api\Shop\DeliveryController;
 use App\Http\Controllers\Api\Shop\OrderController;
 use App\Http\Controllers\Api\Shop\ProductController;
 use App\Http\Controllers\Api\Shop\WishlistController;
@@ -16,6 +17,9 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/filters', [ProductController::class, 'filters']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
+Route::get('/delivery', [DeliveryController::class, 'show']);
+Route::get('/delivery/{method}/cities', [DeliveryController::class, 'cities'])->middleware('throttle:60,1');
+Route::get('/delivery/{method}/points', [DeliveryController::class, 'points'])->middleware('throttle:60,1');
 
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');

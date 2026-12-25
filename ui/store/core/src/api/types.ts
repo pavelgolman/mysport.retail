@@ -62,7 +62,42 @@ export type ShopBootstrap = {
       maps_url: string
       maps_embed: string
     }
+    delivery_methods?: ShopDeliveryMethod[]
   }
+}
+
+export type DeliveryMethodId = 'novaposhtaua' | 'meestexpress' | 'ukrposhta' | 'pickup'
+
+export type ShopPickupContact = {
+  id: number
+  address: string
+  hours: string
+  phone_display: string
+}
+
+export type ShopDeliveryMethod = {
+  id: DeliveryMethodId
+  lookup: boolean
+  address?: string
+  hours?: string
+  contacts?: ShopPickupContact[]
+}
+
+export type DeliveryPayload = {
+  delivery_method?: DeliveryMethodId
+  store_contact_id?: number
+  delivery_city?: string
+  delivery_city_ref?: string
+  delivery_point?: string
+  delivery_point_ref?: string
+}
+
+export type OrderDelivery = {
+  delivery_method?: DeliveryMethodId | string | null
+  store_contact_id?: number | null
+  delivery_city?: string | null
+  delivery_point?: string | null
+  delivery_address?: string | null
 }
 
 export type Customer = {

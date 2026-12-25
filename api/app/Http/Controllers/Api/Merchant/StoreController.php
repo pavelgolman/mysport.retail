@@ -15,7 +15,7 @@ class StoreController extends Controller
     public function index(Request $request): JsonResponse
     {
         $stores = Store::query()
-            ->with(['media', 'contact'])
+            ->with(['media', 'contact', 'deliverySettings'])
             ->where('merchant_id', MerchantStore::merchantId())
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $q = '%'.$request->string('q')->trim().'%';
@@ -38,7 +38,7 @@ class StoreController extends Controller
 
     public function show(Store $store): StoreResource
     {
-        return StoreResource::make(MerchantStore::authorize($store)->load(['media', 'contact']));
+        return StoreResource::make(MerchantStore::authorize($store)->load(['media', 'contact', 'deliverySettings']));
     }
 
     public function update(UpdateStoreRequest $request, Store $store): StoreResource
@@ -56,7 +56,7 @@ class StoreController extends Controller
             $store->saveContacts($contacts);
         }
 
-        return StoreResource::make($store->refresh()->load(['media', 'contact']));
+        return StoreResource::make($store->refresh()->load(['media', 'contact', 'deliverySettings']));
     }
 
     private function perPage(Request $request): int

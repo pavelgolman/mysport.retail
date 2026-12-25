@@ -15,6 +15,7 @@ import { formatDate } from '../lib/date'
 import { useQuery } from '../lib/query'
 import { useGo } from '../lib/transition'
 import { variantLabel } from '../lib/variants'
+import { deliverySummary } from '@mysport/store-core'
 import type { Order } from '../types'
 
 export function OrderPage() {
@@ -97,7 +98,7 @@ export function OrderPage() {
           ))}
         </ul>
         <dl className="totals">
-          <div><dt>{t('cart.delivery')}</dt><dd>{t('cart.delivery_value')}</dd></div>
+          <div><dt>{t('cart.delivery')}</dt><dd>{order.delivery?.delivery_method ? `${t(`checkout.${order.delivery.delivery_method === 'pickup' ? 'pickup_method' : order.delivery.delivery_method}`)}${deliverySummary(order.delivery.delivery_method, order.delivery.delivery_city, order.delivery.delivery_point, order.delivery.delivery_address) ? ` · ${deliverySummary(order.delivery.delivery_method, order.delivery.delivery_city, order.delivery.delivery_point, order.delivery.delivery_address)}` : ''}` : t('cart.delivery_value')}</dd></div>
           <div className="sum"><dt>{t('cart.total')}</dt><dd className="price">{money(order.total)}</dd></div>
         </dl>
       </section>

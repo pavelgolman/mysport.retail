@@ -21,7 +21,9 @@ Laravel REST API. Доступ только по JWT (`Authorization: Bearer <to
 - `managers`
 - `cashiers`
 - `stores` — магазины мерчанта (`id`, `domain`, `landing_domain`, `name`, `theme`)
-- `store_contacts` — контакты магазина (`store_id`, `phone_display`, `phone_tel`, `email`, `address`, `hours`, `maps_url`, `maps_embed`)
+- `store_contacts` — контакты магазина (`id`, `store_id`, `phone_display`, `phone_tel`, `email`, `address`, `hours`, `maps_url`, `maps_embed`)
+- `store_delivery_settings` — способы доставки магазина и ключи перевозчиков (`store_id`, `delivery_novaposhta`, `delivery_meest`, `delivery_ukrposhta`, `delivery_pickup`, `novaposhta_api_key`, `ukrposhta_bearer`, `meest_login`, `meest_password`)
+- `order_deliveries` — снимок доставки заказа (`order_id`, `delivery_method`, `store_contact_id`, `delivery_city`, `delivery_city_ref`, `delivery_point`, `delivery_point_ref`, `delivery_address`); самовывоз ссылается на выбранный `store_contacts.id`
 
 Один мерчант может иметь много магазинов.
 
@@ -47,7 +49,7 @@ php artisan merchants delete 1
 | `/api/manager` | `managers` | `Manager` | `routes/api/manager.php` |
 | `/api/cashier` | `cashiers` | `Cashier` | `routes/api/cashier.php` |
 
-Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`. Логотипы мерчантов и магазинов: `POST/DELETE /api/admin/merchants/{merchant}/logo` и `/api/admin/stores/{store}/logo`, файлы в `HETZNER_BUCKET_PUBLIC`.
+Админский CRUD (JWT `admin`): `/api/admin/merchants`, `/api/admin/stores`, `/api/admin/merchant-users`. Логотипы мерчантов и магазинов: `POST/DELETE /api/admin/merchants/{merchant}/logo` и `/api/admin/stores/{store}/logo`, файлы в `HETZNER_BUCKET_PUBLIC`. Способы доставки магазина сохраняются отдельно: `PUT /api/admin/stores/{store}/delivery`.
 
 Кабинет мерчанта (JWT `merchant`): `/api/merchant/stores`, `/api/merchant/site` (тексты промо-сайта), вложенные `/api/merchant/stores/{store}/categories`, `/products` и `/warehouses` (`name`, `address`, logo в `HETZNER_BUCKET_PUBLIC`). Остатки товара: `/api/merchant/stores/{store}/products/{product}/stocks` (`warehouse_id`, `color`, `size`, `price`, `quantity`, `sold`; `left` = `quantity - sold`). Фото категорий и товаров пишутся в `HETZNER_BUCKET_PUBLIC` через media library (`photos`, диск `s3-public`). `HETZNER_BUCKET_PRIVATE` / диск `s3-private` зарезервирован для внутренних файлов. `main_media_id` выбирается из уже загруженных фото.
 
@@ -55,7 +57,7 @@ php artisan merchants delete 1
 
 Business Mini App для merchant users: один Telegram-бот, имя и токен в таблице `settings`. Там же хранится URL прокси для импорта списка и карточек Prom.ua. Админ редактирует их в `/api/admin/settings`, регистрирует вебхук `POST /api/admin/settings/telegram/webhook` и проверяет `GET /api/admin/settings/telegram/webhook`. Telegram шлёт обновления на `POST /api/telegram/business/webhook`. Админ создаёт персональный invite `POST /api/admin/merchant-users/{id}/invite` и ссылку `https://t.me/<bot>?startapp=<code>`. Первый вход `POST /api/merchant/auth/telegram` привязывает Telegram ID, дальше пользователь открывает Mini App без кода. После JWT доступны dashboard, товары, заказы и клиенты мерчанта.
 
-Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Веб-магазин определяется по `Referer`/`Origin` и `stores.domain`. Telegram Mini App открывается как `https://app.retail.mysport.global/<telegram_bot_name>`: API берёт имя бота из заголовка `X-Telegram-Bot` или из первого сегмента пути Mini App URL и ищет магазин по `stores.telegram_bot_name`. Токен бота и `telegram_dev_auth` хранятся в `stores`. Тема витрины хранится в `stores.theme` (`nest`, `evara`, `hanne` или `premium`) и отдаётся в bootstrap. Фильтры каталога `GET /api/shop/products`: `in_stock`, `price_min`, `price_max`, `colors[]`, `sizes[]`, сортировка `popular`; доступные значения — `GET /api/shop/products/filters`. Заказы покупателя: `GET /api/shop/orders` и `/orders/{id}`. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Telegram Mini App входит через `POST /api/shop/auth/telegram`: сервер проверяет подпись `initData` токеном магазина и находит или создаёт покупателя по `customers.telegram_id`. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
+Публичная витрина: `GET /api/shop` и каталог без JWT. Корзина, wishlist, compare и checkout требуют JWT покупателя. Веб-магазин определяется по `Referer`/`Origin` и `stores.domain`. Telegram Mini App открывается как `https://app.retail.mysport.global/<telegram_bot_name>`: API берёт имя бота из заголовка `X-Telegram-Bot` или из первого сегмента пути Mini App URL и ищет магазин по `stores.telegram_bot_name`. Токен бота и `telegram_dev_auth` хранятся в `stores`. Тема витрины хранится в `stores.theme` (`nest`, `evara`, `hanne` или `premium`) и отдаётся в bootstrap. Способы доставки магазина (`novaposhtaua`, `meestexpress`, `ukrposhta`, `pickup`) включает админ на магазине; список — `GET /api/shop/delivery`, поиск города и отделения — `/api/shop/delivery/{method}/cities` и `/points`. Checkout принимает выбранный способ и отделение; самовывоз требует `store_contact_id` одного из `store_contacts` магазина и сохраняет снимок в `order_deliveries`. Фильтры каталога `GET /api/shop/products`: `in_stock`, `price_min`, `price_max`, `colors[]`, `sizes[]`, сортировка `popular`; доступные значения — `GET /api/shop/products/filters`. Заказы покупателя: `GET /api/shop/orders` и `/orders/{id}`. `POST /api/shop/session` выдаёт гостевой JWT, login/register — JWT покупателя. Telegram Mini App входит через `POST /api/shop/auth/telegram`: сервер проверяет подпись `initData` токеном магазина и находит или создаёт покупателя по `customers.telegram_id`. Срок жизни shop JWT — 1 год (`JWT_CUSTOMER_TTL=525600`).
 
 Импорт дерева категорий и фото с Prom.ua:
 
@@ -67,6 +69,12 @@ php artisan prom:import-categories domtkani --store=shop.retail.mysport.global
 
 ```bash
 php artisan prom:import-products domtkani --store=shop.retail.mysport.global
+```
+
+Перекачка оригиналов фото уже импортированных товаров (страницы через прокси, файлы напрямую):
+
+```bash
+php artisan prom:refresh-product-photos domtkani --store=shop.retail.mysport.global
 ```
 
 ## Auth

@@ -1,23 +1,33 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { DeliveryFields, deliveryComplete, deliveryPayload, emptyDelivery, useShop, type DeliveryValue } from '@mysport/store-core'
 import { useI18n } from '../i18n/I18nContext'
 import { formatMoney } from '../lib/money'
-import { useShop } from '@mysport/store-core'
 
 export function CheckoutPage() {
   const { t } = useI18n()
   const { cart, bootstrap, customer, listsReady, checkout } = useShop()
+  const methods = bootstrap?.store.delivery_methods ?? []
   const [name, setName] = useState(customer?.name ?? '')
   const [email, setEmail] = useState(customer?.email ?? '')
   const [phone, setPhone] = useState(customer?.phone ?? '')
+  const [delivery, setDelivery] = useState<DeliveryValue>(() => emptyDelivery(methods))
   const [error, setError] = useState<string | null>(null)
   const [orderId, setOrderId] = useState<number | null>(null)
 
+  useEffect(() => {
+    if (!delivery.method && methods.length > 0) setDelivery(emptyDelivery(methods))
+  }, [delivery.method, methods])
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (!deliveryComplete(methods, delivery)) {
+      setError(t('checkout.delivery_error'))
+      return
+    }
     setError(null)
     try {
-      const order = await checkout({ name, email, phone })
+      const order = await checkout({ name, email, phone, ...deliveryPayload(methods, delivery) })
       setOrderId(order.id)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error')
@@ -48,6 +58,25 @@ export function CheckoutPage() {
           <label>{t('checkout.name')}<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label>{t('checkout.email')}<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label>{t('checkout.phone')}<input value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+          <DeliveryFields
+            methods={methods}
+            value={delivery.method ? delivery : emptyDelivery(methods)}
+            onChange={setDelivery}
+            labels={{
+              title: t('checkout.delivery'),
+              method: t('checkout.delivery'),
+              city: t('checkout.city'),
+              point: t('checkout.point'),
+              pickup: t('checkout.pickup'),
+              empty: t('checkout.points_empty'),
+              methods: {
+                novaposhtaua: t('checkout.novaposhtaua'),
+                meestexpress: t('checkout.meestexpress'),
+                ukrposhta: t('checkout.ukrposhta'),
+                pickup: t('checkout.pickup_method'),
+              },
+            }}
+          />
           <button className="btn" type="submit">{t('checkout.submit')}</button>
           <Link to="/cart">{t('checkout.back')}</Link>
         </form>

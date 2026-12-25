@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, getAuthToken, setAuthToken, setTelegramBot } from '@mysport/store-core'
 import { telegramBotFromLocation } from './bot'
-import type { CartItem, CartPayload, Customer, ShopBootstrap, ShopCategory, ShopProduct } from '@mysport/store-core'
+import type { CartItem, CartPayload, Customer, DeliveryPayload, ShopBootstrap, ShopCategory, ShopProduct } from '@mysport/store-core'
 import { invalidateQueries, seedQuery } from './lib/query'
 import { syncWishes } from './lib/updates'
 import { bootTelegram, telegramApp } from './telegram'
@@ -25,7 +25,7 @@ type AppState = {
   changeCartVariant: (item: CartItem, stockId: number) => Promise<void>
   toggleWishlist: (product: ShopProduct) => Promise<void>
   toggleCompare: (product: ShopProduct) => Promise<void>
-  checkout: (payload: { name: string; email?: string; phone?: string }) => Promise<{ id: number }>
+  checkout: (payload: { name: string; email?: string; phone?: string } & DeliveryPayload) => Promise<{ id: number }>
 }
 
 const AppContext = createContext<AppState | null>(null)
@@ -246,16 +246,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCompare(payload.data)
   }, [compare])
 
-  const checkout = useCallback(async (payload: { name: string; email?: string; phone?: string }) => {
+  const checkout = useCallback(async (payload: { name: string; email?: string; phone?: string } & DeliveryPayload) => {
     await Promise.all([...pending.current.keys()].map(flushQuantity))
     const items = cart?.items ?? []
-    const order = await cartRequest(() => api<{ id: number; status: Order['status']; currency: string; total: string }>('/api/shop/checkout', { method: 'POST', body: payload }))
+    const order = await cartRequest(() => api<{ id: number; status: Order['status']; currency: string; total: string; delivery?: Order['delivery'] }>('/api/shop/checkout', { method: 'POST', body: payload }))
     const now = new Date().toISOString()
     // The confirmation opens at once and is then replaced by the server version.
     seedQuery(`/api/shop/orders/${order.id}`, {
       ...order,
       name: payload.name,
       phone: payload.phone ?? null,
+      delivery: order.delivery ?? (payload.delivery_method ? {
+        delivery_method: payload.delivery_method,
+        store_contact_id: payload.store_contact_id ?? null,
+        delivery_city: payload.delivery_city ?? null,
+        delivery_point: payload.delivery_point ?? null,
+        delivery_address: null,
+      } : null),
       created_at: now,
       updated_at: now,
       items: items.map((item) => ({

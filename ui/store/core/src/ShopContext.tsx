@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, getAuthToken, setAuthToken } from './api/client'
-import type { CartPayload, Customer, ShopBootstrap, ShopCategory, ShopProduct } from './api/types'
+import type { CartPayload, Customer, DeliveryPayload, ShopBootstrap, ShopCategory, ShopProduct } from './api/types'
 
 type SessionPayload = { access_token: string; customer: Customer }
 
@@ -46,7 +46,7 @@ type ShopState = {
   login: (email: string, password: string) => Promise<void>
   register: (payload: { name: string; email: string; phone?: string; password: string; password_confirmation: string }) => Promise<void>
   logout: () => Promise<void>
-  checkout: (payload: { name: string; email: string; phone?: string }) => Promise<{ id: number; total: string }>
+  checkout: (payload: { name: string; email: string; phone?: string } & DeliveryPayload) => Promise<{ id: number; total: string }>
 }
 
 const ShopContext = createContext<ShopState | null>(null)
@@ -188,7 +188,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     await refreshLists()
   }, [refreshLists])
 
-  const checkout = useCallback(async (payload: { name: string; email: string; phone?: string }) => {
+  const checkout = useCallback(async (payload: { name: string; email: string; phone?: string } & DeliveryPayload) => {
     const order = await api<{ id: number; total: string }>('/api/shop/checkout', { method: 'POST', body: payload })
     await refreshCart()
     return order

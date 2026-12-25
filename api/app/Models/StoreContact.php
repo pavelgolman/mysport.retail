@@ -15,10 +15,6 @@ class StoreContact extends Model
     /** @use HasFactory<StoreContactFactory> */
     use HasFactory;
 
-    protected $primaryKey = 'store_id';
-
-    public $incrementing = false;
-
     public $timestamps = false;
 
     public function store(): BelongsTo
@@ -40,5 +36,20 @@ class StoreContact extends Model
             'maps_url',
             'maps_embed',
         ]));
+    }
+
+    /**
+     * @return array{id: int, address: string, hours: string, phone_display: string}
+     */
+    public function toPickupArray(): array
+    {
+        $resolved = $this->toResolvedArray();
+
+        return [
+            'id' => $this->id,
+            'address' => $resolved['address'],
+            'hours' => $resolved['hours'],
+            'phone_display' => $resolved['phone_display'],
+        ];
     }
 }

@@ -16,7 +16,7 @@ class StoreController extends Controller
     public function index(Request $request): JsonResponse
     {
         $stores = Store::query()
-            ->with(['merchant.media', 'media', 'contact'])
+            ->with(['merchant.media', 'media', 'contact', 'deliverySettings'])
             ->when($request->filled('merchant_id'), fn ($query) => $query->where('merchant_id', $request->integer('merchant_id')))
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $q = '%'.$request->string('q')->trim().'%';
@@ -43,21 +43,21 @@ class StoreController extends Controller
     {
         $store = Store::query()->create($request->validated());
 
-        return StoreResource::make($store->load(['merchant.media', 'media', 'contact']))
+        return StoreResource::make($store->load(['merchant.media', 'media', 'contact', 'deliverySettings']))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Store $store): StoreResource
     {
-        return StoreResource::make($store->load(['merchant.media', 'media', 'contact']));
+        return StoreResource::make($store->load(['merchant.media', 'media', 'contact', 'deliverySettings']));
     }
 
     public function update(UpdateStoreRequest $request, Store $store): StoreResource
     {
         $store->update($request->validated());
 
-        return StoreResource::make($store->refresh()->load(['merchant.media', 'media', 'contact']));
+        return StoreResource::make($store->refresh()->load(['merchant.media', 'media', 'contact', 'deliverySettings']));
     }
 
     public function destroy(Store $store): JsonResponse|Response

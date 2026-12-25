@@ -8,8 +8,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['merchant_id', 'store_id', 'customer_id', 'name', 'email', 'phone', 'currency', 'total', 'status'])]
+#[Fillable([
+    'merchant_id',
+    'store_id',
+    'customer_id',
+    'name',
+    'email',
+    'phone',
+    'currency',
+    'total',
+    'status',
+])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
@@ -43,5 +54,10 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function delivery(): HasOne
+    {
+        return $this->hasOne(OrderDelivery::class);
     }
 }

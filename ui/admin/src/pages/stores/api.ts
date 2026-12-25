@@ -12,6 +12,17 @@ export type StorePayload = {
   telegram_dev_auth?: boolean
 }
 
+export type StoreDeliveryPayload = {
+  delivery_novaposhta?: boolean
+  delivery_meest?: boolean
+  delivery_ukrposhta?: boolean
+  delivery_pickup?: boolean
+  novaposhta_api_key?: string | null
+  ukrposhta_bearer?: string | null
+  meest_login?: string | null
+  meest_password?: string | null
+}
+
 export const storesApi = adminApi.injectEndpoints({
   endpoints: (build) => ({
     getStores: build.query<Paginated<Store>, { page?: number; limit?: number; q?: string; merchant_id?: number }>({
@@ -28,6 +39,10 @@ export const storesApi = adminApi.injectEndpoints({
     }),
     updateStore: build.mutation<Store, StorePayload & { id: number }>({
       query: ({ id, ...body }) => ({ url: `/stores/${id}`, method: 'PUT', body }),
+      invalidatesTags: ['Stores'],
+    }),
+    updateStoreDelivery: build.mutation<Store, StoreDeliveryPayload & { id: number }>({
+      query: ({ id, ...body }) => ({ url: `/stores/${id}/delivery`, method: 'PUT', body }),
       invalidatesTags: ['Stores'],
     }),
     deleteStore: build.mutation<void, number>({
@@ -62,6 +77,7 @@ export const {
   useGetStoreQuery,
   useCreateStoreMutation,
   useUpdateStoreMutation,
+  useUpdateStoreDeliveryMutation,
   useDeleteStoreMutation,
   useUploadStoreLogoMutation,
   useDeleteStoreLogoMutation,

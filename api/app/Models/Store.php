@@ -45,7 +45,8 @@ class Store extends Model implements HasMedia
         });
 
         static::created(function (Store $store): void {
-            $store->contact()->firstOrCreate([]);
+            $store->contacts()->firstOrCreate([]);
+            $store->deliverySettings()->firstOrCreate([], StoreDeliverySettings::defaults());
         });
     }
 
@@ -54,9 +55,19 @@ class Store extends Model implements HasMedia
         return $this->belongsTo(Merchant::class);
     }
 
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(StoreContact::class)->orderBy('id');
+    }
+
     public function contact(): HasOne
     {
-        return $this->hasOne(StoreContact::class);
+        return $this->hasOne(StoreContact::class)->orderBy('id');
+    }
+
+    public function deliverySettings(): HasOne
+    {
+        return $this->hasOne(StoreDeliverySettings::class);
     }
 
     public function categories(): HasMany
@@ -88,18 +99,75 @@ class Store extends Model implements HasMedia
     }
 
     /**
+     * @return list<array{id: int, address: string, hours: string, phone_display: string}>
+     */
+    public function pickupContacts(): array
+    {
+        $contacts = $this->relationLoaded('contacts')
+            ? $this->contacts
+            : $this->contacts()->get();
+
+        return $contacts
+            ->map(fn (StoreContact $contact) => $contact->toPickupArray())
+            ->values()
+            ->all();
+    }
+
+    public function resolvedDeliverySettings(): StoreDeliverySettings
+    {
+        $settings = $this->deliverySettings;
+
+        if ($settings instanceof StoreDeliverySettings) {
+            return $settings;
+        }
+
+        $settings = $this->deliverySettings()->firstOrCreate([], StoreDeliverySettings::defaults());
+        $this->setRelation('deliverySettings', $settings);
+
+        return $settings;
+    }
+
+    /**
      * @param  array<string, mixed>|null  $contacts
      */
     public function saveContacts(?array $contacts): StoreContact
     {
-        $contact = $this->contact()->updateOrCreate(
-            ['store_id' => $this->id],
-            StoreContacts::merge($contacts),
-        );
+        $existing = $this->contact;
+
+        if ($existing instanceof StoreContact) {
+            $existing->update(StoreContacts::merge($contacts));
+            $contact = $existing->refresh();
+        } else {
+            $contact = $this->contacts()->create(StoreContacts::merge($contacts));
+        }
 
         $this->setRelation('contact', $contact);
+        $this->unsetRelation('contacts');
 
         return $contact;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    public function saveDeliverySettings(array $settings): StoreDeliverySettings
+    {
+        $payload = [];
+
+        foreach (StoreDeliverySettings::fields() as $field) {
+            if (array_key_exists($field, $settings)) {
+                $payload[$field] = $settings[$field];
+            }
+        }
+
+        $record = $this->deliverySettings()->updateOrCreate(
+            ['store_id' => $this->id],
+            $payload === [] ? StoreDeliverySettings::defaults() : $payload,
+        );
+
+        $this->setRelation('deliverySettings', $record);
+
+        return $record;
     }
 
     public function registerMediaCollections(): void

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    private const RELATIONS = ['items.product.mainMedia', 'items.product.media', 'items.stock'];
+    private const RELATIONS = ['items.product.mainMedia', 'items.product.media', 'items.stock', 'delivery'];
 
     public function index(Request $request): JsonResponse
     {

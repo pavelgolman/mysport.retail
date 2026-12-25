@@ -1,4 +1,4 @@
-import type { Media } from '@mysport/store-core'
+import type { Media, OrderDelivery } from '@mysport/store-core'
 
 export type OrderStatus = 'new' | 'processing' | 'done' | 'cancelled'
 
@@ -22,6 +22,7 @@ export type Order = {
   total: string
   name: string
   phone: string | null
+  delivery?: OrderDelivery | null
   created_at: string
   updated_at: string
   items: OrderItem[]

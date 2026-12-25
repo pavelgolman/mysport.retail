@@ -34,12 +34,17 @@ class StoreCrudTest extends TestCase
             ->assertJsonPath('landing_domain', 'promo.example.test')
             ->assertJsonPath('merchant_id', $merchant->id)
             ->assertJsonPath('theme', 'nest')
-            ->assertJsonPath('contacts.phone_display', '');
+            ->assertJsonPath('contacts.phone_display', '')
+            ->assertJsonPath('delivery.delivery_pickup', false);
 
         $id = $create->json('id');
 
         $this->assertDatabaseHas('store_contacts', [
             'store_id' => $id,
+        ]);
+        $this->assertDatabaseHas('store_delivery_settings', [
+            'store_id' => $id,
+            'delivery_pickup' => false,
         ]);
         $this->assertNull(Store::query()->findOrFail($id)->contact?->phone_display);
 
@@ -77,6 +82,7 @@ class StoreCrudTest extends TestCase
 
         $this->assertDatabaseMissing('stores', ['id' => $id]);
         $this->assertDatabaseMissing('store_contacts', ['store_id' => $id]);
+        $this->assertDatabaseMissing('store_delivery_settings', ['store_id' => $id]);
     }
 
     public function test_store_landing_domain_must_be_unique(): void

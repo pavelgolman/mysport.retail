@@ -142,6 +142,99 @@ class PromProductImporter
     }
 
     /**
+     * @param  callable(int, int): void|null  $progress
+     * @return array{updated: int, skipped: int, failed: int, total: int}
+     */
+    public function refreshPhotos(Store $store, string $source, ?callable $progress = null): array
+    {
+        $origin = rtrim($source, '/');
+        $urlsById = [];
+
+        foreach ($this->productUrls($origin) as $url) {
+            $externalId = $this->productId($url);
+
+            if ($externalId !== null) {
+                $urlsById[$externalId] = $url;
+            }
+        }
+
+        $products = Product::query()
+            ->where('store_id', $store->id)
+            ->whereNotNull('external_id')
+            ->orderBy('id')
+            ->get();
+
+        $updated = 0;
+        $skipped = 0;
+        $failed = 0;
+        $done = 0;
+        $total = $products->count();
+
+        foreach ($products->chunk(8) as $chunk) {
+            $pending = [];
+
+            foreach ($chunk as $product) {
+                $url = $urlsById[(string) $product->external_id] ?? null;
+
+                if ($url === null) {
+                    $failed++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
+                }
+
+                $pending[] = [$product, $url];
+            }
+
+            if ($pending === []) {
+                continue;
+            }
+
+            $pages = $this->proxy->getMany(array_column($pending, 1));
+
+            foreach ($pending as [$product, $url]) {
+                $html = $pages[$url] ?? null;
+
+                if ($html === null) {
+                    $failed++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
+                }
+
+                $images = $this->images($html, $this->jsonLd($html, 'Product'));
+
+                if ($images === []) {
+                    $skipped++;
+                    $done++;
+                    $progress !== null && $progress($done, $total);
+
+                    continue;
+                }
+
+                try {
+                    $this->storePhotos($product, $images, true);
+                    $updated++;
+                } catch (RuntimeException) {
+                    $failed++;
+                }
+
+                $done++;
+                $progress !== null && $progress($done, $total);
+            }
+        }
+
+        return [
+            'updated' => $updated,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'total' => $total,
+        ];
+    }
+
+    /**
      * @return array<string, true>
      */
     private function completeExternalIds(Store $store, Warehouse $warehouse, int $stockQuantity, bool $refreshPhotos): array
@@ -300,19 +393,31 @@ class PromProductImporter
 
     private function bestImageUrl(string $html, string $id): string
     {
-        if (preg_match('#https://images\.prom\.ua/'.$id.'_(?!w\d+_h\d+_)[^"\s]+#', $html, $match) === 1) {
-            return html_entity_decode($match[0]);
+        $original = null;
+        $fromThumbnail = null;
+
+        if (preg_match_all('#https://images\.prom\.ua/'.preg_quote($id, '#').'_([^"\'\s>]+)#', $html, $matches)) {
+            foreach ($matches[1] as $suffix) {
+                $suffix = html_entity_decode($suffix);
+                $suffix = explode('?', $suffix, 2)[0];
+
+                if (preg_match('#^w\d+_h\d+_(.+)$#', $suffix, $sized) === 1) {
+                    $fromThumbnail ??= $sized[1];
+
+                    continue;
+                }
+
+                $original ??= $suffix;
+            }
         }
 
-        if (preg_match('#https://images\.prom\.ua/'.$id.'_w640_h640_[^"\s]+#', $html, $match) === 1) {
-            return html_entity_decode($match[0]);
+        $filename = $original ?? $fromThumbnail;
+
+        if (is_string($filename) && $filename !== '') {
+            return 'https://images.prom.ua/'.$id.'_'.$filename;
         }
 
-        if (preg_match('#https://images\.prom\.ua/'.$id.'_[^"\s]+#', $html, $match) === 1) {
-            return html_entity_decode($match[0]);
-        }
-
-        return 'https://images.prom.ua/'.$id.'_w640_h640_.jpg';
+        return 'https://images.prom.ua/'.$id.'.jpg';
     }
 
     /**
@@ -382,46 +487,55 @@ class PromProductImporter
      */
     private function storePhotos(Product $product, array $urls, bool $refreshPhotos): void
     {
-        if ($refreshPhotos) {
-            $product->clearMediaCollection('photos');
-        }
+        $files = [];
 
-        $mainId = null;
+        try {
+            foreach ($urls as $index => $url) {
+                $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+                    ->withOptions(['proxy' => null])
+                    ->timeout(40)
+                    ->retry(2, 400)
+                    ->get($url);
 
-        foreach ($urls as $index => $url) {
-            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-                ->withOptions(['proxy' => null])
-                ->timeout(40)
-                ->retry(2, 400)
-                ->get($url);
+                if ($response->failed() || $response->body() === '') {
+                    throw new RuntimeException("Failed to download product photo {$url}.");
+                }
 
-            if ($response->failed() || $response->body() === '') {
-                throw new RuntimeException("Failed to download product photo {$url}.");
+                $extension = pathinfo(parse_url($url, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION) ?: 'jpg';
+                $tmp = tempnam(sys_get_temp_dir(), 'prom-prd-');
+
+                if ($tmp === false) {
+                    throw new RuntimeException('Cannot create a temporary file for product photo.');
+                }
+
+                file_put_contents($tmp, $response->body());
+                $files[] = [
+                    'path' => $tmp,
+                    'filename' => 'prom-'.$product->external_id.'-'.($index + 1).'.'.$extension,
+                ];
             }
 
-            $extension = pathinfo(parse_url($url, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION) ?: 'jpg';
-            $filename = 'prom-'.$product->external_id.'-'.($index + 1).'.'.$extension;
-            $tmp = tempnam(sys_get_temp_dir(), 'prom-prd-');
-
-            if ($tmp === false) {
-                throw new RuntimeException('Cannot create a temporary file for product photo.');
+            if ($refreshPhotos) {
+                $product->clearMediaCollection('photos');
             }
 
-            file_put_contents($tmp, $response->body());
+            $mainId = null;
 
-            try {
-                $media = $product->addMedia($tmp)
-                    ->usingFileName($filename)
+            foreach ($files as $file) {
+                $media = $product->addMedia($file['path'])
+                    ->usingFileName($file['filename'])
                     ->toMediaCollection('photos');
-            } finally {
-                @unlink($tmp);
+
+                $mainId ??= $media->id;
             }
 
-            $mainId ??= $media->id;
-        }
-
-        if ($mainId !== null) {
-            $product->forceFill(['main_media_id' => $mainId])->save();
+            if ($mainId !== null) {
+                $product->forceFill(['main_media_id' => $mainId])->save();
+            }
+        } finally {
+            foreach ($files as $file) {
+                @unlink($file['path']);
+            }
         }
     }
 

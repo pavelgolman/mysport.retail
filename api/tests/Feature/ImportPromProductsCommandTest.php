@@ -53,7 +53,7 @@ class ImportPromProductsCommandTest extends TestCase
         $this->assertSame('Тканина Поплін', $product->name);
         $this->assertSame('Опис попліну', $product->description);
         $this->assertEqualsCanonicalizing([$parent->id, $child->id], $product->categories()->pluck('categories.id')->all());
-        $this->assertCount(1, $product->getMedia('photos'));
+        $this->assertCount(2, $product->getMedia('photos'));
         $this->assertSame($product->getFirstMedia('photos')?->id, $product->main_media_id);
         $this->assertSame('220.00', $stock->price);
         $this->assertSame(100, $stock->quantity);
@@ -75,7 +75,14 @@ class ImportPromProductsCommandTest extends TestCase
         });
         Http::assertSent(function (Request $request): bool {
             return $request->method() === 'GET'
-                && str_starts_with($request->url(), 'https://images.prom.ua/');
+                && $request->url() === 'https://images.prom.ua/555_poplin.jpg';
+        });
+        Http::assertSent(function (Request $request): bool {
+            return $request->method() === 'GET'
+                && $request->url() === 'https://images.prom.ua/556_poplin-extra.jpg';
+        });
+        Http::assertNotSent(function (Request $request): bool {
+            return str_contains($request->url(), '_w100_h100_');
         });
 
         $this->artisan('prom:import-products', ['merchant' => 'domtkani'])
@@ -153,6 +160,7 @@ class ImportPromProductsCommandTest extends TestCase
             <body>
                 <h1>Тканина Поплін</h1>
                 <a class="js-product-gallery-overlay" href="https://images.prom.ua/555_poplin.jpg" data-cspgo-image-id="555"></a>
+                <img src="https://images.prom.ua/556_w100_h100_poplin-extra.jpg" data-cspgo-image-id="556"/>
             </body>
             </html>
             HTML;

@@ -28,6 +28,7 @@ export function OrderPage() {
         <div><dt>{t('orders.customer')}</dt><dd>{order.name}</dd></div>
         <div><dt>{t('orders.phone')}</dt><dd>{order.phone || '—'}</dd></div>
         <div><dt>Email</dt><dd>{order.email || '—'}</dd></div>
+        <div><dt>{t('orders.delivery')}</dt><dd>{order.delivery?.delivery_method ? [t(`orders.methods.${order.delivery.delivery_method}`), order.delivery.delivery_city, order.delivery.delivery_point, order.delivery.delivery_address].filter(Boolean).join(' · ') : '—'}</dd></div>
         <div><dt>Total</dt><dd>{order.total} {order.currency}</dd></div>
       </dl>
       <label className="store-select">

@@ -36,6 +36,17 @@ export type Merchant = {
   logo?: MediaItem | null
 }
 
+export type StoreDeliverySettings = {
+  delivery_novaposhta?: boolean
+  delivery_meest?: boolean
+  delivery_ukrposhta?: boolean
+  delivery_pickup?: boolean
+  novaposhta_api_key_set?: boolean
+  ukrposhta_bearer_set?: boolean
+  meest_login?: string | null
+  meest_password_set?: boolean
+}
+
 export type Store = {
   id: number
   merchant_id: number
@@ -46,6 +57,7 @@ export type Store = {
   telegram_bot_name?: string | null
   telegram_bot_token_set?: boolean
   telegram_dev_auth?: boolean
+  delivery?: StoreDeliverySettings | null
   contacts?: StoreContacts | null
   merchant?: Merchant | null
   logo?: MediaItem | null

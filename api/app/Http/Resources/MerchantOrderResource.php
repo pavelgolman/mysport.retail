@@ -19,6 +19,7 @@ class MerchantOrderResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'delivery' => $this->delivery?->toSnapshotArray(),
             'currency' => $this->currency,
             'total' => number_format((float) $this->total, 2, '.', ''),
             'status' => $this->status,

@@ -46,7 +46,7 @@ class CustomerController extends Controller
         abort_if($customer->isGuest(), 404);
 
         return MerchantCustomerResource::make(
-            $customer->loadCount('orders')->load(['orders' => fn ($query) => $query->latest('id')->limit(20)]),
+            $customer->loadCount('orders')->load(['orders' => fn ($query) => $query->with('delivery')->latest('id')->limit(20)]),
         );
     }
 
