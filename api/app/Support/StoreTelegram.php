@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class StoreTelegram
 {
-    public const WELCOME = 'Ласкаво просимо до Будинку Тканин 🏡✨';
+    public const WELCOME = 'Ласкаво просимо до Будинку Тканин 🏡✨. Для початку роботи натисніть, будь ласка, кнопку "Магазин" біля поля вводу тексту.';
 
     public static function findStoreByBotName(string $bot): ?Store
     {
