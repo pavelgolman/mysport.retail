@@ -37,6 +37,7 @@ export type Store = {
   domain: string
   landing_domain?: string | null
   name: string
+  theme?: string
   contacts?: StoreContacts | null
   logo?: MediaItem | null
 }
@@ -71,6 +72,28 @@ export type Product = {
   photos?: MediaItem[]
   categories?: Category[]
   category_ids?: number[]
+}
+
+export type HomeBlockKey =
+  | 'hero'
+  | 'featured'
+  | 'new_in'
+  | 'for_you'
+  | 'popular'
+  | 'deals'
+  | 'app_new'
+  | 'app_popular'
+
+export type HomeBlock = {
+  key: HomeBlockKey
+  limit: number
+  product_ids: number[]
+  products: Product[]
+}
+
+export type HomeBlocksPayload = {
+  theme: string
+  blocks: HomeBlock[]
 }
 
 export type ProductStock = {

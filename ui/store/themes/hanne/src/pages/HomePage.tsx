@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '@mysport/store-core'
-import type { ProductListResponse, ShopProduct } from '@mysport/store-core'
+import type { ProductListResponse, ShopHomeResponse, ShopProduct } from '@mysport/store-core'
 import { ProductCard } from '../components/ProductCard'
 import { useI18n } from '../i18n/I18nContext'
 import { rootCategories } from '../lib/categories'
@@ -22,11 +22,20 @@ export function HomePage() {
   const [tab, setTab] = useState<number | 'all'>('all')
   const [featured, setFeatured] = useState<ShopProduct[]>([])
   const [products, setProducts] = useState<ShopProduct[]>([])
+  const [home, setHome] = useState<ShopHomeResponse | null>(null)
 
   useEffect(() => {
-    api<ProductListResponse>('/api/shop/products?limit=8', { auth: false })
-      .then((payload) => setFeatured(payload.data))
-      .catch(() => setFeatured([]))
+    api<ShopHomeResponse>('/api/shop/home', { auth: false })
+      .then((payload) => {
+        setHome(payload)
+        setFeatured(payload.blocks.featured ?? [])
+      })
+      .catch(() => {
+        setHome(null)
+        api<ProductListResponse>('/api/shop/products?limit=8', { auth: false })
+          .then((payload) => setFeatured(payload.data))
+          .catch(() => setFeatured([]))
+      })
   }, [])
 
   useEffect(() => {
@@ -36,17 +45,21 @@ export function HomePage() {
   }, [featured.length])
 
   useEffect(() => {
+    if (tab === 'all' && home) {
+      setProducts(home.blocks.popular ?? [])
+      return
+    }
     const params = new URLSearchParams({ limit: '20' })
     if (tab !== 'all') params.set('category_id', String(tab))
     api<ProductListResponse>(`/api/shop/products?${params.toString()}`, { auth: false })
       .then((payload) => setProducts(payload.data))
       .catch(() => setProducts([]))
-  }, [tab])
+  }, [tab, home])
 
   const current = featured[slide]
   const stage = stages[slide % stages.length]
   const doors = useMemo(() => rootCategories(categories).slice(0, 6), [categories])
-  const deals = useMemo(() => products.slice(0, 4), [products])
+  const deals = useMemo(() => (tab === 'all' && home ? home.blocks.deals ?? [] : products.slice(0, 4)), [home, products, tab])
   const tabs = useMemo(() => rootCategories(categories), [categories])
 
   useEffect(() => {

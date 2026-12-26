@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { rootCategories } from '../lib/categories'
 import { productImage } from '../lib/money'
 import { useRecentlyViewed } from '../lib/recent'
-import { useProducts } from '../lib/useProducts'
+import { useShopHome } from '../lib/useShopHome'
 import { useUi } from '../ui/UiContext'
 
 const valueIcons: IconName[] = ['check', 'clock', 'user']
@@ -17,11 +17,13 @@ export function HomePage() {
   const { t, messages } = useI18n()
   const { categories, bootstrap } = useShop()
   const { setSearchOpen } = useUi()
-  const newest = useProducts('limit=12')
-  const priceSorted = useProducts('limit=8&sort=price_desc')
+  const { block } = useShopHome()
+  const newest = block('new_in')
+  const priceSorted = block('for_you')
+  const heroItems = block('hero')
   const viewed = useRecentlyViewed()
   const roots = useMemo(() => rootCategories(categories), [categories])
-  const hero = (newest ?? []).slice(0, 3)
+  const hero = heroItems ?? []
   const brand = bootstrap?.merchant.name ?? t('brand_fallback')
 
   return (
@@ -37,7 +39,7 @@ export function HomePage() {
           </div>
         </div>
         <div className="hero-mosaic">
-          {newest === null
+          {heroItems === null
             ? [0, 1, 2].map((i) => <span key={i} className={`hero-tile hero-tile-${i} skeleton`} />)
             : hero.map((product, i) => (
                 <Link key={product.id} to={`/products/${product.id}`} viewTransition className={`hero-tile hero-tile-${i}`}>

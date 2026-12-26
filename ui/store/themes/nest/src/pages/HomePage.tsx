@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '@mysport/store-core'
-import type { ProductListResponse, ShopProduct } from '@mysport/store-core'
+import type { ProductListResponse, ShopHomeResponse, ShopProduct } from '@mysport/store-core'
 import { ProductCard } from '../components/ProductCard'
 import { useI18n } from '../i18n/I18nContext'
 import { rootCategories } from '../lib/categories'
@@ -18,6 +18,7 @@ export function HomePage() {
   const [slide, setSlide] = useState(0)
   const [tab, setTab] = useState<number | 'all'>('all')
   const [products, setProducts] = useState<ShopProduct[]>([])
+  const [home, setHome] = useState<ShopHomeResponse | null>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setSlide((value) => (value + 1) % messages.hero.slides.length), 5000)
@@ -25,14 +26,24 @@ export function HomePage() {
   }, [messages.hero.slides.length])
 
   useEffect(() => {
+    api<ShopHomeResponse>('/api/shop/home', { auth: false })
+      .then(setHome)
+      .catch(() => setHome(null))
+  }, [])
+
+  useEffect(() => {
+    if (tab === 'all' && home) {
+      setProducts(home.blocks.popular ?? [])
+      return
+    }
     const params = new URLSearchParams({ limit: '20' })
     if (tab !== 'all') params.set('category_id', String(tab))
     api<ProductListResponse>(`/api/shop/products?${params.toString()}`, { auth: false })
       .then((payload) => setProducts(payload.data))
       .catch(() => setProducts([]))
-  }, [tab])
+  }, [tab, home])
 
-  const deals = useMemo(() => products.slice(0, 4), [products])
+  const deals = useMemo(() => (tab === 'all' && home ? home.blocks.deals ?? [] : products.slice(0, 4)), [home, products, tab])
   const tabs = useMemo(() => rootCategories(categories), [categories])
   const current = messages.hero.slides[slide]
 

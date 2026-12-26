@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name', 'theme', 'telegram_bot_name', 'telegram_bot_token', 'telegram_dev_auth'])]
+#[Fillable(['merchant_id', 'domain', 'landing_domain', 'name', 'theme', 'telegram_bot_name', 'telegram_bot_token', 'telegram_dev_auth', 'home_blocks'])]
 #[Hidden(['telegram_bot_token'])]
 class Store extends Model implements HasMedia
 {
@@ -35,6 +35,7 @@ class Store extends Model implements HasMedia
     {
         return [
             'telegram_dev_auth' => 'boolean',
+            'home_blocks' => 'array',
         ];
     }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import type { ProductListResponse, ShopProduct } from '@mysport/store-core'
+import type { ShopHomeResponse, ShopProduct } from '@mysport/store-core'
 import { useApp } from '../AppContext'
 import { CardSkeletons, QueryRail, Rail, Section } from '../components/Blocks'
 import { Icon } from '../components/Icons'
@@ -19,15 +19,17 @@ export function HomePage() {
   const { go } = useGo()
   const { categories, bootstrap } = useApp()
   const viewed = useViewed()
-  const fresh = useQuery<ProductListResponse>('/api/shop/products?limit=16')
+  const home = useQuery<ShopHomeResponse>('/api/shop/home')
   const orders = useQuery<OrderListResponse>('/api/shop/orders', true)
   const roots = useMemo(() => rootCategories(categories), [categories])
   const activeOrder = orders.data?.data.find((order) => order.status === 'new' || order.status === 'processing')
   const interest = viewed.find((item) => item.category_id !== null)
+  const fresh = home.data?.blocks.app_new
+  const popular = home.data?.blocks.app_popular
   // Editorial strip needs pictures: products without a photo stay in the grid below.
-  const lead = fresh.data?.data.filter((product) => product.main_image ?? product.photos[0]).slice(0, 6)
+  const lead = fresh?.filter((product) => product.main_image ?? product.photos[0]).slice(0, 6)
   const leadIds = new Set(lead?.map((product) => product.id))
-  const rest = fresh.data?.data.filter((product) => !leadIds.has(product.id)).slice(0, 8)
+  const rest = fresh?.filter((product) => !leadIds.has(product.id)).slice(0, 8)
 
   useEffect(() => {
     if (orders.data) syncOrders(orders.data.data)
@@ -86,11 +88,16 @@ export function HomePage() {
 
       {boughtIds.length > 0 ? <BuyAgain ids={boughtIds} /> : null}
 
-      <QueryRail
-        title={t('home.popular')}
-        query="sort=popular&in_stock=1&limit=10"
-        action={{ label: t('home.all'), run: () => go('/shop?sort=popular', { kind: 'tab' }) }}
-      />
+      {popular && popular.length > 0 ? (
+        <Section
+          title={t('home.popular')}
+          action={{ label: t('home.all'), run: () => go('/shop?sort=popular', { kind: 'tab' }) }}
+        >
+          <Rail products={popular} />
+        </Section>
+      ) : home.loading ? (
+        <Section title={t('home.popular')}><Rail products={undefined} /></Section>
+      ) : null}
 
       {rest && rest.length > 0 ? (
         <section className="section">

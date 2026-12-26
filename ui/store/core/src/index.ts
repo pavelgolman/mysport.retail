@@ -7,6 +7,8 @@ export type {
   DeliveryPayload,
   Media,
   ProductListResponse,
+  ShopHomeBlock,
+  ShopHomeResponse,
   ShopBootstrap,
   ShopCategory,
   ShopDeliveryMethod,

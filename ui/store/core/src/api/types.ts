@@ -134,3 +134,18 @@ export type ProductListResponse = {
   per_page: number
   total: number
 }
+
+export type ShopHomeBlock =
+  | 'hero'
+  | 'featured'
+  | 'new_in'
+  | 'for_you'
+  | 'popular'
+  | 'deals'
+  | 'app_new'
+  | 'app_popular'
+
+export type ShopHomeResponse = {
+  theme: string
+  blocks: Partial<Record<ShopHomeBlock, ShopProduct[]>>
+}

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Merchant\CategoryController;
 use App\Http\Controllers\Api\Merchant\CategoryPhotoController;
 use App\Http\Controllers\Api\Merchant\CustomerController;
 use App\Http\Controllers\Api\Merchant\DashboardController;
+use App\Http\Controllers\Api\Merchant\HomeController;
 use App\Http\Controllers\Api\Merchant\OrderController;
 use App\Http\Controllers\Api\Merchant\ProductController;
 use App\Http\Controllers\Api\Merchant\ProductPhotoController;
@@ -33,6 +34,8 @@ Route::middleware(['auth:merchant', 'active'])->group(function (): void {
     Route::get('stores', [StoreController::class, 'index']);
     Route::get('stores/{store}', [StoreController::class, 'show']);
     Route::put('stores/{store}', [StoreController::class, 'update']);
+    Route::get('stores/{store}/home', [HomeController::class, 'show']);
+    Route::put('stores/{store}/home', [HomeController::class, 'update']);
     Route::get('site', [SiteController::class, 'show']);
     Route::put('site', [SiteController::class, 'update']);
 
