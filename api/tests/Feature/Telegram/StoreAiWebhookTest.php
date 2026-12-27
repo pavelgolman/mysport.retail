@@ -26,9 +26,12 @@ class StoreAiWebhookTest extends TestCase
         $this->postWebhook($store, '/start')->assertOk();
 
         Http::assertSent(function ($request) {
+            $text = (string) $request['text'];
+
             return str_contains($request->url(), '/sendMessage')
-                && str_contains((string) $request['text'], 'консультант магазину')
-                && str_contains((string) $request['text'], StoreTelegram::OPEN_SHOP);
+                && str_contains($text, 'консультант магазину')
+                && str_contains($text, "Пишіть сюди — допоможу обрати товар, підкажу наявність, ціни та доставку.\n")
+                && str_contains($text, 'кнопку «Магазин» біля поля вводу тексту');
         });
     }
 
