@@ -66,7 +66,7 @@ class TelegramRichHtml
 
     public static function fromConsultantText(string $text): string
     {
-        return mb_substr(self::withoutCatalogBlocks(self::fromText($text)), 0, 32768);
+        return mb_substr(self::withoutCatalogBlocks(self::fromText(self::introOnly($text))), 0, 32768);
     }
 
     public static function fromPlain(string $text): string
@@ -95,7 +95,7 @@ class TelegramRichHtml
             return $html;
         }
 
-        foreach (['table', 'img', 'figure', 'figcaption'] as $tag) {
+        foreach (['table', 'img', 'figure', 'figcaption', 'ul', 'ol'] as $tag) {
             $nodes = [];
 
             foreach ($root->getElementsByTagName($tag) as $node) {
@@ -116,6 +116,23 @@ class TelegramRichHtml
         $output = trim($output);
 
         return $output !== '' ? $output : '<p></p>';
+    }
+
+    private static function introOnly(string $text): string
+    {
+        $text = trim($text);
+        $text = preg_replace('/\*\*(.+?)\*\*/s', '$1', $text) ?? $text;
+        $text = preg_replace('/__(.+?)__/s', '$1', $text) ?? $text;
+
+        if (preg_match('/^(.*?)(?:\R)\s*(?:\d+[\.\)]\s+|[-*•]\s+)/su', $text, $match) === 1) {
+            $intro = trim($match[1]);
+
+            if ($intro !== '') {
+                return $intro;
+            }
+        }
+
+        return $text;
     }
 
     public static function sanitize(string $html): string

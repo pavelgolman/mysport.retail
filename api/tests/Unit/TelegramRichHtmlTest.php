@@ -50,4 +50,20 @@ class TelegramRichHtmlTest extends TestCase
         $this->assertStringNotContainsString('<table', $html);
         $this->assertStringNotContainsString('<img', $html);
     }
+
+    public function test_consultant_text_keeps_only_the_intro_before_a_product_list(): void
+    {
+        $html = TelegramRichHtml::fromConsultantText(
+            "У нашому каталозі немає натуральної шкіри, але є деякі тканини, які можуть вас зацікавити. Ось кілька варіантів:\n"
+            ."1. **Тканина пальтова двостороння** - 350 UAH. Склад: синтетика, ширина: 150 см.\n"
+            ."2. **Тканина Стрейч-Поплін бірюзовий** - 220 UAH. Бавовняний матеріал з еластичністю.\n"
+            .'Якщо вас цікавлять ще інші варіанти або детальніша інформація, звертайтеся!',
+        );
+
+        $this->assertStringContainsString('Ось кілька варіантів:', $html);
+        $this->assertStringNotContainsString('Тканина пальтова', $html);
+        $this->assertStringNotContainsString('350 UAH', $html);
+        $this->assertStringNotContainsString('звертайтеся', $html);
+        $this->assertStringNotContainsString('**', $html);
+    }
 }

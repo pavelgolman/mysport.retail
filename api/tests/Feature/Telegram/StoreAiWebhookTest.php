@@ -63,7 +63,7 @@ class StoreAiWebhookTest extends TestCase
                 && is_array($system)
                 && str_contains((string) ($system['content'] ?? ''), 'Завжди відповідай українською')
                 && str_contains((string) ($system['content'] ?? ''), 'навіть якщо клієнт пише іншою мовою')
-                && str_contains((string) ($system['content'] ?? ''), 'Не став таблиці, списки товарів, ціни, наявність і фото');
+                && str_contains((string) ($system['content'] ?? ''), 'Не перелічуй назви, ціни, наявність, склад і опис товарів');
         });
     }
 
@@ -146,6 +146,98 @@ class StoreAiWebhookTest extends TestCase
                 && str_contains($html, '<table bordered striped>')
                 && str_contains((string) data_get($request['reply_markup'] ?? [], 'inline_keyboard.0.0.url'), 'startapp=product_'.$product->id);
         });
+    }
+
+    public function test_found_products_are_sent_as_separate_cards(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'api.openai.com/v1/embeddings')) {
+                return Http::response([
+                    'data' => [
+                        ['index' => 0, 'embedding' => [0.2, 0.1, 0.0]],
+                    ],
+                ]);
+            }
+
+            if (str_contains($request->url(), 'api.openai.com/v1/chat/completions')) {
+                $messages = $request['messages'] ?? [];
+                $hasToolResult = collect($messages)->contains(fn ($message) => ($message['role'] ?? '') === 'tool');
+
+                if (! $hasToolResult) {
+                    return Http::response([
+                        'choices' => [[
+                            'message' => [
+                                'role' => 'assistant',
+                                'content' => null,
+                                'tool_calls' => [[
+                                    'id' => 'call_1',
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'search_products',
+                                        'arguments' => '{"query":"тканина"}',
+                                    ],
+                                ]],
+                            ],
+                        ]],
+                    ]);
+                }
+
+                return Http::response([
+                    'choices' => [[
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => "Ось кілька варіантів:\n1. Тканина пальтова - 350 UAH.\n2. Тканина поплін - 220 UAH.",
+                        ],
+                    ]],
+                ]);
+            }
+
+            return Http::response(['ok' => true, 'result' => []], 200);
+        });
+
+        $store = $this->readyStore();
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        $names = [
+            'Тканина пальтова двостороння',
+            'Тканина Стрейч-Поплін бірюзовий',
+            'Тканина батист жовтий',
+            'Мереживне полотно тканина',
+        ];
+
+        foreach ($names as $name) {
+            $product = Product::factory()->create([
+                'store_id' => $store->id,
+                'name' => $name,
+                'description' => 'Тканина',
+            ]);
+            ProductStock::factory()->create([
+                'product_id' => $product->id,
+                'warehouse_id' => $warehouse->id,
+                'price' => 250,
+                'quantity' => 4,
+                'sold' => 0,
+            ]);
+        }
+
+        $this->postWebhook($store, 'Покажіть тканини')->assertOk();
+
+        Http::assertSent(function ($request) {
+            $html = (string) data_get($request, 'rich_message.html', '');
+
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'Ось кілька варіантів:')
+                && ! str_contains($html, '350 UAH');
+        });
+
+        foreach ($names as $name) {
+            Http::assertSent(function ($request) use ($name) {
+                $html = (string) data_get($request, 'rich_message.html', '');
+
+                return str_contains($request->url(), '/sendRichMessage')
+                    && str_contains($html, $name)
+                    && str_contains($html, '<table bordered striped>');
+            });
+        }
     }
 
     public function test_disabled_ai_keeps_the_plain_welcome(): void

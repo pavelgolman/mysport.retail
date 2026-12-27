@@ -143,7 +143,9 @@ class StoreTelegram
 
         self::sendMessage($store, $chatId, $reply['text']);
 
-        foreach (array_slice($reply['products'], 0, 3) as $product) {
+        $cardLimit = (int) config('ai.search_limit', 8);
+
+        foreach (array_slice($reply['products'], 0, $cardLimit) as $product) {
             self::sendProductCard($store, $chatId, $product);
         }
     }
