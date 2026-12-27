@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['merchant_id', 'enabled', 'provider', 'model', 'api_key', 'embedding_api_key', 'instructions'])]
+#[Fillable(['merchant_id', 'enabled', 'provider', 'model', 'voice_model', 'api_key', 'embedding_api_key', 'instructions'])]
 #[Hidden(['api_key', 'embedding_api_key'])]
 class MerchantAiSettings extends Model
 {
@@ -32,6 +32,7 @@ class MerchantAiSettings extends Model
             'enabled' => false,
             'provider' => AiProvider::OpenAi->value,
             'model' => AiProvider::OpenAi->defaultModel(),
+            'voice_model' => AiProvider::OpenAi->defaultVoiceModel(),
         ];
     }
 

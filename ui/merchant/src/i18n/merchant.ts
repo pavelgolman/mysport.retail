@@ -121,6 +121,8 @@ const ua = {
       },
       model: 'Модель',
       model_hint: 'Наприклад gpt-4o-mini або claude-sonnet-5-6',
+      voice_model: 'Модель для голосових',
+      voice_model_hint: 'Розбирає голосові повідомлення. Для Claude найдешевша — claude-haiku-5-5',
       api_key: 'API ключ',
       api_key_set: 'Ключ збережено. Залиште поле порожнім, щоб не змінювати.',
       api_key_hint: 'Один ключ обраного провайдера: ChatGPT або Claude',

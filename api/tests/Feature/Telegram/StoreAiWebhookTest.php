@@ -30,7 +30,7 @@ class StoreAiWebhookTest extends TestCase
 
             return str_contains($request->url(), '/sendMessage')
                 && str_contains($text, 'консультант магазину')
-                && str_contains($text, "Пишіть сюди — допоможу обрати товар, підкажу наявність, ціни та доставку.\n")
+                && str_contains($text, "Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.\n")
                 && str_contains($text, 'кнопку «Магазин» біля поля вводу тексту');
         });
     }

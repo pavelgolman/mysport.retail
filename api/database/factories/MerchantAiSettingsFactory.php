@@ -28,6 +28,7 @@ class MerchantAiSettingsFactory extends Factory
             'enabled' => false,
             'provider' => AiProvider::OpenAi->value,
             'model' => AiProvider::OpenAi->defaultModel(),
+            'voice_model' => AiProvider::OpenAi->defaultVoiceModel(),
             'api_key' => null,
             'embedding_api_key' => null,
             'instructions' => null,
@@ -40,6 +41,7 @@ class MerchantAiSettingsFactory extends Factory
             'enabled' => true,
             'provider' => AiProvider::OpenAi->value,
             'model' => AiProvider::OpenAi->defaultModel(),
+            'voice_model' => AiProvider::OpenAi->defaultVoiceModel(),
             'api_key' => $apiKey,
         ]);
     }

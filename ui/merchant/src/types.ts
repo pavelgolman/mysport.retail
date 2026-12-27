@@ -133,6 +133,7 @@ export type MerchantAiSettings = {
   enabled: boolean
   provider: AiProvider
   model: string
+  voice_model: string
   api_key_set: boolean
   instructions?: string | null
   products_count: number

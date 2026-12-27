@@ -15,6 +15,14 @@ enum AiProvider: string
         };
     }
 
+    public function defaultVoiceModel(): string
+    {
+        return match ($this) {
+            self::OpenAi => 'gpt-4o-mini',
+            self::Anthropic => 'claude-haiku-5-5',
+        };
+    }
+
     public static function resolveModel(string $model): string
     {
         return match ($model) {

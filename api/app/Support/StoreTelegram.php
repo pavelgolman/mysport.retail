@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\MerchantAiSettings;
 use App\Models\Store;
 use App\Services\Ai\StoreSalesAgent;
+use App\Services\Ai\VoiceInput;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -84,6 +85,7 @@ class StoreTelegram
 
         $chatId = (int) $chatId;
         $text = trim((string) data_get($update, 'message.text', ''));
+        $voice = data_get($update, 'message.voice') ?? data_get($update, 'message.audio');
         $settings = self::aiSettings($store);
 
         if (! $settings instanceof MerchantAiSettings || ! $settings->isReady()) {
@@ -92,8 +94,8 @@ class StoreTelegram
             return;
         }
 
-        if ($text === '') {
-            self::sendMessage($store, $chatId, 'Надішліть текстове повідомлення — підкажу по товарах і допоможу обрати.');
+        if ($text === '' && ! is_array($voice)) {
+            self::sendMessage($store, $chatId, 'Надішліть текст або голосове повідомлення — підкажу по товарах і допоможу обрати.');
 
             return;
         }
@@ -105,6 +107,27 @@ class StoreTelegram
         }
 
         self::sendChatAction($store, $chatId);
+
+        if ($text === '' && is_array($voice)) {
+            try {
+                $text = app(VoiceInput::class)->understand($store, $settings, $voice);
+            } catch (\Throwable $exception) {
+                Log::warning('Store voice input failed.', [
+                    'store_id' => $store->id,
+                    'message' => $exception->getMessage(),
+                ]);
+                $tooLong = str_contains($exception->getMessage(), 'too long');
+                self::sendMessage(
+                    $store,
+                    $chatId,
+                    $tooLong
+                        ? 'Голосове занадто довге. Надішліть коротше повідомлення або напишіть текстом.'
+                        : 'Не вдалося розпізнати голосове. Спробуйте ще раз або напишіть текстом.',
+                );
+
+                return;
+            }
+        }
 
         try {
             $reply = app(StoreSalesAgent::class)->reply($store, $settings, $chatId, $text);
@@ -150,7 +173,7 @@ class StoreTelegram
     private static function aiWelcome(Store $store): string
     {
         return 'Вітаю! Я консультант магазину '.$store->name.".\n\n"
-            .'Пишіть сюди — допоможу обрати товар, підкажу наявність, ціни та доставку.'."\n"
+            .'Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.'."\n"
             .'Або відкрийте каталог самі: натисніть кнопку «Магазин» біля поля вводу тексту.';
     }
 

@@ -22,6 +22,7 @@ class UpdateAiSettingsRequest extends FormRequest
             'enabled' => ['sometimes', 'boolean'],
             'provider' => ['sometimes', 'string', Rule::in(AiProvider::values())],
             'model' => ['sometimes', 'string', 'max:120'],
+            'voice_model' => ['sometimes', 'string', 'max:120'],
             'api_key' => ['sometimes', 'nullable', 'string', 'max:255'],
             'instructions' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];

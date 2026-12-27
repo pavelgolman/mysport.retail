@@ -25,6 +25,11 @@ const DEFAULT_MODELS: Record<AiProvider, string> = {
   anthropic: 'claude-sonnet-5-6',
 }
 
+const DEFAULT_VOICE_MODELS: Record<AiProvider, string> = {
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-haiku-5-5',
+}
+
 export default function AiPage() {
   const { t } = useT()
   const { toast } = useFeedback()
@@ -34,6 +39,7 @@ export default function AiPage() {
   const [enabled, setEnabled] = useState(false)
   const [provider, setProvider] = useState<AiProvider>('openai')
   const [model, setModel] = useState(DEFAULT_MODELS.openai)
+  const [voiceModel, setVoiceModel] = useState(DEFAULT_VOICE_MODELS.openai)
   const [apiKey, setApiKey] = useState('')
   const [instructions, setInstructions] = useState('')
   const [saving, setSaving] = useState(false)
@@ -58,6 +64,7 @@ export default function AiPage() {
     setEnabled(settings.enabled)
     setProvider(settings.provider)
     setModel(settings.model)
+    setVoiceModel(settings.voice_model || DEFAULT_VOICE_MODELS[settings.provider])
     setInstructions(settings.instructions || '')
     setApiKey('')
   }
@@ -69,6 +76,7 @@ export default function AiPage() {
         enabled,
         provider,
         model: model.trim(),
+        voice_model: voiceModel.trim(),
         instructions: instructions.trim() || null,
         ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
       }).unwrap()
@@ -88,6 +96,7 @@ export default function AiPage() {
         enabled,
         provider,
         model: model.trim(),
+        voice_model: voiceModel.trim(),
         instructions: instructions.trim() || null,
         ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
       }).unwrap()
@@ -132,6 +141,7 @@ export default function AiPage() {
                     const next = event.target.value as AiProvider
                     setProvider(next)
                     setModel(DEFAULT_MODELS[next])
+                    setVoiceModel(DEFAULT_VOICE_MODELS[next])
                   }}
                 >
                   <MenuItem value="openai">{t('merchant.ai.providers.openai')}</MenuItem>
@@ -143,6 +153,12 @@ export default function AiPage() {
                 value={model}
                 onChange={(event) => setModel(event.target.value)}
                 helperText={t('merchant.ai.model_hint')}
+              />
+              <TextField
+                label={t('merchant.ai.voice_model')}
+                value={voiceModel}
+                onChange={(event) => setVoiceModel(event.target.value)}
+                helperText={t('merchant.ai.voice_model_hint')}
               />
               <TextField
                 label={t('merchant.ai.api_key')}

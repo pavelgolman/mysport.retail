@@ -33,8 +33,16 @@ class AiSettingsController extends Controller
             $payload['model'] = AiProvider::from($payload['provider'])->defaultModel();
         }
 
+        if (isset($payload['provider']) && ! isset($payload['voice_model']) && $payload['provider'] !== $settings->provider?->value) {
+            $payload['voice_model'] = AiProvider::from($payload['provider'])->defaultVoiceModel();
+        }
+
         if (isset($payload['model']) && is_string($payload['model'])) {
             $payload['model'] = AiProvider::resolveModel($payload['model']);
+        }
+
+        if (isset($payload['voice_model']) && is_string($payload['voice_model'])) {
+            $payload['voice_model'] = AiProvider::resolveModel($payload['voice_model']);
         }
 
         $settings->fill($payload);

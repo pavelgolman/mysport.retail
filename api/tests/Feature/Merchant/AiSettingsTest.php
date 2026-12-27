@@ -31,6 +31,7 @@ class AiSettingsTest extends TestCase
             ->assertJsonPath('enabled', false)
             ->assertJsonPath('provider', 'openai')
             ->assertJsonPath('model', 'gpt-4o-mini')
+            ->assertJsonPath('voice_model', 'gpt-4o-mini')
             ->assertJsonPath('api_key_set', false)
             ->assertJsonMissingPath('api_key');
     }
@@ -44,6 +45,7 @@ class AiSettingsTest extends TestCase
                 'enabled' => true,
                 'provider' => 'anthropic',
                 'model' => 'claude-sonnet-5-6',
+                'voice_model' => 'claude-haiku-5-5',
                 'api_key' => 'sk-ant-secret',
                 'instructions' => 'Пропонуй тканини для штор.',
             ])
@@ -51,6 +53,7 @@ class AiSettingsTest extends TestCase
             ->assertJsonPath('enabled', true)
             ->assertJsonPath('provider', 'anthropic')
             ->assertJsonPath('model', 'claude-sonnet-5-6')
+            ->assertJsonPath('voice_model', 'claude-haiku-5-5')
             ->assertJsonPath('api_key_set', true)
             ->assertJsonPath('ready', true)
             ->assertJsonMissingPath('api_key')
