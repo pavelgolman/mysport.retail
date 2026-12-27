@@ -64,7 +64,8 @@ class StoreVoiceWebhookTest extends TestCase
         $this->postVoice($store)->assertOk();
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'api.openai.com/v1/audio/transcriptions');
+            return str_contains($request->url(), 'api.openai.com/v1/audio/transcriptions')
+                && str_contains($request->body(), 'filename="voice.ogg"');
         });
 
         Http::assertSent(function ($request) {
@@ -73,8 +74,8 @@ class StoreVoiceWebhookTest extends TestCase
         });
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && ($request['text'] ?? '') === 'Є льон натуральний.';
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains((string) data_get($request, 'rich_message.html', ''), 'Є льон натуральний.');
         });
     }
 
@@ -142,8 +143,8 @@ class StoreVoiceWebhookTest extends TestCase
         });
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && ($request['text'] ?? '') === 'Є льон натуральний.';
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains((string) data_get($request, 'rich_message.html', ''), 'Є льон натуральний.');
         });
     }
 
@@ -158,8 +159,8 @@ class StoreVoiceWebhookTest extends TestCase
         $this->postVoice($store, 180)->assertOk();
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && str_contains((string) ($request['text'] ?? ''), 'Голосове занадто довге');
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains((string) data_get($request, 'rich_message.html', ''), 'Голосове занадто довге');
         });
     }
 

@@ -105,8 +105,8 @@ class StoreClaudeWebhookTest extends TestCase
         });
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && ($request['text'] ?? '') === 'Є льон натуральний, 250.00 UAH.';
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains((string) data_get($request, 'rich_message.html', ''), 'Є льон натуральний, 250.00 UAH.');
         });
     }
 

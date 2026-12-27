@@ -63,11 +63,9 @@ class VoiceInput
             throw new RuntimeException('Telegram voice download failed.');
         }
 
-        $extension = pathinfo($path, PATHINFO_EXTENSION) ?: 'ogg';
-
         return [
             'contents' => $file->body(),
-            'filename' => 'voice.'.$extension,
+            'filename' => $this->openaiSafeFilename($path),
         ];
     }
 
@@ -90,7 +88,13 @@ class VoiceInput
             ]);
 
         if (! $response->successful()) {
-            throw new RuntimeException('OpenAI transcription failed.');
+            $message = $response->json('error.message');
+
+            throw new RuntimeException(
+                is_string($message) && $message !== ''
+                    ? 'OpenAI transcription failed: '.$message
+                    : 'OpenAI transcription failed.',
+            );
         }
 
         return trim((string) $response->json('text'));
@@ -166,6 +170,16 @@ class VoiceInput
         $text = trim($result['text']);
 
         return $text !== '' ? $text : $transcript;
+    }
+
+    private function openaiSafeFilename(string $path): string
+    {
+        $extension = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+
+        return match ($extension) {
+            '', 'oga', 'opus' => 'voice.ogg',
+            default => 'voice.'.$extension,
+        };
     }
 
     private function whisperBinary(): ?string

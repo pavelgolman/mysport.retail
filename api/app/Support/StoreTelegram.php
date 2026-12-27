@@ -185,9 +185,22 @@ class StoreTelegram
         $currency = $store->merchant?->settings?->currency ?: 'UAH';
         $price = filled($product['price'] ?? null) ? $product['price'].' '.$currency : 'ціна за запитом';
         $stock = ! empty($product['in_stock']) ? 'в наявності' : 'немає в наявності';
-        $caption = trim(($product['name'] ?? 'Товар')."\n".$price.' · '.$stock);
+        $name = (string) ($product['name'] ?? 'Товар');
+        $caption = trim($name."\n".$price.' · '.$stock);
         $keyboard = self::productKeyboard($store, (int) ($product['id'] ?? 0));
         $photo = $product['image_url'] ?? null;
+        $html = '<h3>'.htmlspecialchars($name, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</h3>';
+
+        if (is_string($photo) && preg_match('#^https?://#i', $photo) === 1) {
+            $html .= '<figure><img src="'.htmlspecialchars($photo, ENT_QUOTES | ENT_HTML5, 'UTF-8').'"/>'
+                .'<figcaption>'.htmlspecialchars($price.' · '.$stock, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</figcaption></figure>';
+        }
+
+        $html .= self::productTable($product, $currency, $price, $stock);
+
+        if (self::sendRichMessage($store, $chatId, $html, $keyboard)) {
+            return;
+        }
 
         if (is_string($photo) && $photo !== '') {
             $response = Http::asJson()->post(self::apiUrl(self::token($store), 'sendPhoto'), [
@@ -202,7 +215,41 @@ class StoreTelegram
             }
         }
 
-        self::sendMessage($store, $chatId, $caption, $keyboard);
+        self::sendPlainMessage($store, $chatId, $caption, $keyboard);
+    }
+
+    /**
+     * @param  array<string, mixed>  $product
+     */
+    private static function productTable(array $product, string $currency, string $price, string $stock): string
+    {
+        $variants = is_array($product['variants'] ?? null) ? $product['variants'] : [];
+
+        if ($variants === []) {
+            return '<table bordered striped><tr><th>Ціна</th><th>Наявність</th></tr><tr><td>'
+                .htmlspecialchars($price, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td><td>'
+                .htmlspecialchars($stock, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td></tr></table>';
+        }
+
+        $html = '<table bordered striped><tr><th>Колір</th><th>Розмір</th><th>Ціна</th><th>Залишок</th></tr>';
+
+        foreach (array_slice($variants, 0, 12) as $variant) {
+            if (! is_array($variant)) {
+                continue;
+            }
+
+            $color = filled($variant['color'] ?? null) ? (string) $variant['color'] : '—';
+            $size = filled($variant['size'] ?? null) ? (string) $variant['size'] : '—';
+            $variantPrice = filled($variant['price'] ?? null) ? $variant['price'].' '.$currency : $price;
+            $left = (string) (int) ($variant['left'] ?? 0);
+
+            $html .= '<tr><td>'.htmlspecialchars($color, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td><td>'
+                .htmlspecialchars($size, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td><td>'
+                .htmlspecialchars($variantPrice, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td><td>'
+                .htmlspecialchars($left, ENT_QUOTES | ENT_HTML5, 'UTF-8').'</td></tr>';
+        }
+
+        return $html.'</table>';
     }
 
     /**
@@ -230,6 +277,39 @@ class StoreTelegram
      * @param  array<string, mixed>|null  $keyboard
      */
     private static function sendMessage(Store $store, int $chatId, string $text, ?array $keyboard = null): void
+    {
+        if (self::sendRichMessage($store, $chatId, TelegramRichHtml::fromText($text), $keyboard)) {
+            return;
+        }
+
+        self::sendPlainMessage($store, $chatId, strip_tags($text), $keyboard);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $keyboard
+     */
+    private static function sendRichMessage(Store $store, int $chatId, string $html, ?array $keyboard = null): bool
+    {
+        $payload = [
+            'chat_id' => $chatId,
+            'rich_message' => [
+                'html' => mb_substr($html, 0, 32768),
+            ],
+        ];
+
+        if ($keyboard !== null) {
+            $payload['reply_markup'] = $keyboard;
+        }
+
+        $response = Http::asJson()->post(self::apiUrl(self::token($store), 'sendRichMessage'), $payload);
+
+        return $response->successful() && $response->json('ok') === true;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $keyboard
+     */
+    private static function sendPlainMessage(Store $store, int $chatId, string $text, ?array $keyboard = null): void
     {
         $payload = [
             'chat_id' => $chatId,

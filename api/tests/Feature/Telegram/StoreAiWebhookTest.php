@@ -26,12 +26,12 @@ class StoreAiWebhookTest extends TestCase
         $this->postWebhook($store, '/start')->assertOk();
 
         Http::assertSent(function ($request) {
-            $text = (string) $request['text'];
+            $html = (string) data_get($request, 'rich_message.html', '');
 
-            return str_contains($request->url(), '/sendMessage')
-                && str_contains($text, 'консультант магазину')
-                && str_contains($text, "Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.\n")
-                && str_contains($text, 'кнопку «Магазин» біля поля вводу тексту');
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'консультант магазину')
+                && str_contains($html, 'Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.')
+                && str_contains($html, 'кнопку «Магазин» біля поля вводу тексту');
         });
     }
 
@@ -131,13 +131,18 @@ class StoreAiWebhookTest extends TestCase
         $this->postWebhook($store, 'Покажіть льон')->assertOk();
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && ($request['text'] ?? '') === 'Є льон натуральний, 250.00 UAH.';
+            $html = (string) data_get($request, 'rich_message.html', '');
+
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'Є льон натуральний, 250.00 UAH.');
         });
 
         Http::assertSent(function ($request) use ($product) {
-            return str_contains($request->url(), '/sendMessage')
-                && str_contains((string) ($request['text'] ?? ''), 'Льон натуральний')
+            $html = (string) data_get($request, 'rich_message.html', '');
+
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'Льон натуральний')
+                && str_contains($html, '<table bordered striped>')
                 && str_contains((string) data_get($request['reply_markup'] ?? [], 'inline_keyboard.0.0.url'), 'startapp=product_'.$product->id);
         });
     }
@@ -156,8 +161,8 @@ class StoreAiWebhookTest extends TestCase
         $this->postWebhook($store, 'Привіт')->assertOk();
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/sendMessage')
-                && ($request['text'] ?? '') === StoreTelegram::WELCOME;
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains((string) data_get($request, 'rich_message.html', ''), 'Ласкаво просимо до Будинку Тканин');
         });
     }
 
