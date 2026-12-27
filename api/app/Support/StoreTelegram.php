@@ -141,11 +141,12 @@ class StoreTelegram
             return;
         }
 
-        self::sendMessage($store, $chatId, $reply['text']);
-
         $cardLimit = (int) config('ai.search_limit', 8);
+        $products = array_slice($reply['products'], 0, $cardLimit);
 
-        foreach (array_slice($reply['products'], 0, $cardLimit) as $product) {
+        self::sendMessage($store, $chatId, $reply['text'], null, $products !== []);
+
+        foreach ($products as $product) {
             self::sendProductCard($store, $chatId, $product);
         }
     }
@@ -203,6 +204,11 @@ class StoreTelegram
         if (self::sendRichMessage($store, $chatId, $html, $keyboard)) {
             return;
         }
+
+        Log::warning('Store product card rich message failed.', [
+            'store_id' => $store->id,
+            'product_id' => $product['id'] ?? null,
+        ]);
 
         if (is_string($photo) && $photo !== '') {
             $response = Http::asJson()->post(self::apiUrl(self::token($store), 'sendPhoto'), [
@@ -278,13 +284,17 @@ class StoreTelegram
     /**
      * @param  array<string, mixed>|null  $keyboard
      */
-    private static function sendMessage(Store $store, int $chatId, string $text, ?array $keyboard = null): void
+    private static function sendMessage(Store $store, int $chatId, string $text, ?array $keyboard = null, bool $stripCatalog = false): void
     {
-        if (self::sendRichMessage($store, $chatId, TelegramRichHtml::fromConsultantText($text), $keyboard)) {
+        $html = $stripCatalog
+            ? TelegramRichHtml::fromConsultantText($text)
+            : TelegramRichHtml::fromText($text);
+
+        if (self::sendRichMessage($store, $chatId, $html, $keyboard)) {
             return;
         }
 
-        self::sendPlainMessage($store, $chatId, strip_tags($text), $keyboard);
+        self::sendPlainMessage($store, $chatId, strip_tags($stripCatalog ? TelegramRichHtml::fromConsultantText($text) : $text), $keyboard);
     }
 
     /**
@@ -305,7 +315,16 @@ class StoreTelegram
 
         $response = Http::asJson()->post(self::apiUrl(self::token($store), 'sendRichMessage'), $payload);
 
-        return $response->successful() && $response->json('ok') === true;
+        if ($response->successful() && $response->json('ok') === true) {
+            return true;
+        }
+
+        Log::warning('Store rich message failed.', [
+            'store_id' => $store->id,
+            'description' => $response->json('description'),
+        ]);
+
+        return false;
     }
 
     /**

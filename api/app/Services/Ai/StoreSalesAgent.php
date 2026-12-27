@@ -71,6 +71,12 @@ class StoreSalesAgent
             $text = 'Зараз не можу відповісти. Спробуйте ще раз або відкрийте магазин.';
         }
 
+        if ($shown === []) {
+            foreach ($this->knowledge->keywordSearch($store, $userText) as $product) {
+                $shown[(int) $product['id']] = $product;
+            }
+        }
+
         $history[] = ['role' => 'user', 'content' => $userText];
         $history[] = ['role' => 'assistant', 'content' => $text];
         $limit = (int) config('ai.history_limit', 16);

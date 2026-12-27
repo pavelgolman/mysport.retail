@@ -240,6 +240,58 @@ class StoreAiWebhookTest extends TestCase
         }
     }
 
+    public function test_product_cards_are_sent_even_if_the_model_skips_search(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'api.openai.com/v1/chat/completions')) {
+                return Http::response([
+                    'choices' => [[
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => "Так, у нас є замша! Ось варіанти:\n1. Замша сіра - 250 UAH.",
+                        ],
+                    ]],
+                ]);
+            }
+
+            return Http::response(['ok' => true, 'result' => []], 200);
+        });
+
+        $store = $this->readyStore();
+        $product = Product::factory()->create([
+            'store_id' => $store->id,
+            'name' => 'Замша сіра',
+            'description' => 'Тканина',
+        ]);
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        ProductStock::factory()->create([
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'price' => 250,
+            'quantity' => 4,
+            'sold' => 0,
+        ]);
+
+        $this->postWebhook($store, 'замша?')->assertOk();
+
+        Http::assertSent(function ($request) {
+            $html = (string) data_get($request, 'rich_message.html', '');
+
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'Ось варіанти:')
+                && ! str_contains($html, '250 UAH');
+        });
+
+        Http::assertSent(function ($request) use ($product) {
+            $html = (string) data_get($request, 'rich_message.html', '');
+
+            return str_contains($request->url(), '/sendRichMessage')
+                && str_contains($html, 'Замша сіра')
+                && str_contains($html, '<table bordered striped>')
+                && str_contains((string) data_get($request['reply_markup'] ?? [], 'inline_keyboard.0.0.url'), 'startapp=product_'.$product->id);
+        });
+    }
+
     public function test_disabled_ai_keeps_the_plain_welcome(): void
     {
         Http::fake([

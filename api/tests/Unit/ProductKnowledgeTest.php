@@ -47,6 +47,10 @@ class ProductKnowledgeTest extends TestCase
         $this->assertSame($product->id, $results[0]['id']);
         $this->assertSame('199.00', $results[0]['price']);
         $this->assertTrue($results[0]['in_stock']);
+
+        $punctuated = (new ProductKnowledge)->search($store, $settings, ['query' => 'льон?']);
+        $this->assertCount(1, $punctuated);
+        $this->assertSame($product->id, $punctuated[0]['id']);
     }
 
     public function test_local_embeddings_find_similar_ukrainian_product(): void

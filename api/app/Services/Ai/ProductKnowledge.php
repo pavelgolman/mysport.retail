@@ -73,7 +73,7 @@ class ProductKnowledge
      */
     public function search(Store $store, MerchantAiSettings $settings, array $filters): array
     {
-        $query = trim((string) ($filters['query'] ?? ''));
+        $query = $this->normalizeQuery((string) ($filters['query'] ?? ''));
         $limit = (int) config('ai.search_limit', 8);
         $ids = [];
 
@@ -122,6 +122,34 @@ class ProductKnowledge
             ->find($productId);
 
         return $product instanceof Product ? $this->summary($product) : null;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function keywordSearch(Store $store, string $query): array
+    {
+        $query = $this->normalizeQuery($query);
+
+        if ($query === '') {
+            return [];
+        }
+
+        $ids = $this->keywordIds($store, $query, (int) config('ai.search_limit', 8));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return $store->products()
+            ->where('is_active', true)
+            ->with(['categories', 'stocks', 'mainMedia'])
+            ->whereIn('id', $ids)
+            ->get()
+            ->sortBy(fn (Product $product) => array_search($product->id, $ids, true))
+            ->values()
+            ->map(fn (Product $product) => $this->summary($product))
+            ->all();
     }
 
     /**
@@ -288,9 +316,21 @@ class ProductKnowledge
     /**
      * @return list<int>
      */
+    private function normalizeQuery(string $query): string
+    {
+        $query = preg_replace('/[^\p{L}\p{N}\s\-]+/u', ' ', $query) ?? $query;
+        $query = preg_replace('/\s+/u', ' ', $query) ?? $query;
+
+        return trim($query);
+    }
+
     private function keywordIds(Store $store, string $query, int $limit): array
     {
-        $needle = mb_strtolower($query);
+        $needle = mb_strtolower($this->normalizeQuery($query));
+
+        if ($needle === '') {
+            return [];
+        }
 
         return $store->products()
             ->where('is_active', true)
