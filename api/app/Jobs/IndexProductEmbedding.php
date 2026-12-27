@@ -26,7 +26,7 @@ class IndexProductEmbedding implements ShouldQueue
 
         $settings = MerchantAiSettings::query()->find($product->store?->merchant_id);
 
-        if (! $settings instanceof MerchantAiSettings || ! $settings->canEmbed()) {
+        if (! $settings instanceof MerchantAiSettings) {
             return;
         }
 

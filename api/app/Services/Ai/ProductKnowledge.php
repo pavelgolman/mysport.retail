@@ -79,9 +79,7 @@ class ProductKnowledge
         if ($query !== '') {
             $ids = $this->keywordIds($store, $query, $limit);
 
-            if ($settings->canEmbed()) {
-                $ids = $this->mergeIds($ids, $this->vectorIds($store, $settings, $query, $limit), $limit);
-            }
+            $ids = $this->mergeIds($ids, $this->vectorIds($store, $settings, $query, $limit), $limit);
         }
 
         $products = $store->products()
@@ -143,7 +141,7 @@ class ProductKnowledge
 
     public function indexProduct(Product $product, MerchantAiSettings $settings): void
     {
-        if (! $product->is_active || ! $settings->canEmbed()) {
+        if (! $product->is_active) {
             ProductEmbedding::query()->where('product_id', $product->id)->delete();
 
             return;
@@ -151,15 +149,14 @@ class ProductKnowledge
 
         $document = $this->document($product);
         $hash = hash('sha256', $document);
-        $model = (string) config('ai.embedding_model');
+        $model = $this->embeddingModel($settings);
         $existing = ProductEmbedding::query()->where('product_id', $product->id)->first();
 
         if ($existing instanceof ProductEmbedding && $existing->content_hash === $hash && $existing->model === $model) {
             return;
         }
 
-        $vectors = $this->embedder($settings)->embed([$document], $model);
-        $vector = $vectors[0] ?? [];
+        $vector = $this->embed($settings, $document);
 
         if ($vector === []) {
             return;
@@ -186,29 +183,104 @@ class ProductKnowledge
     {
         $indexed = 0;
         $skipped = 0;
-        $products = $store->products()->with(['categories', 'stocks', 'store'])->orderBy('id')->get();
+        $productsCount = 0;
+        $productIds = [];
+        $model = $this->embeddingModel($settings);
+        $existing = ProductEmbedding::query()
+            ->where('store_id', $store->id)
+            ->get(['product_id', 'content_hash', 'model'])
+            ->keyBy('product_id');
 
-        foreach ($products as $product) {
-            $before = ProductEmbedding::query()->where('product_id', $product->id)->value('content_hash');
-            $this->indexProduct($product, $settings);
-            $after = ProductEmbedding::query()->where('product_id', $product->id)->value('content_hash');
+        $store->products()
+            ->with(['categories', 'stocks', 'store'])
+            ->orderBy('id')
+            ->chunkById(50, function ($products) use ($store, $settings, $model, $existing, &$indexed, &$skipped, &$productsCount, &$productIds): void {
+                $productsCount += $products->count();
+                $inactiveIds = [];
+                $pending = [];
 
-            if ($after !== null && $after !== $before) {
-                $indexed++;
-            } else {
-                $skipped++;
-            }
+                foreach ($products as $product) {
+                    $productIds[] = $product->id;
+
+                    if (! $product->is_active) {
+                        $inactiveIds[] = $product->id;
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $document = $this->document($product);
+                    $hash = hash('sha256', $document);
+                    $current = $existing->get($product->id);
+
+                    if ($current instanceof ProductEmbedding && $current->content_hash === $hash && $current->model === $model) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $pending[] = [
+                        'product_id' => $product->id,
+                        'document' => $document,
+                        'hash' => $hash,
+                    ];
+                }
+
+                if ($inactiveIds !== []) {
+                    ProductEmbedding::query()->whereIn('product_id', $inactiveIds)->delete();
+                }
+
+                if ($pending === []) {
+                    return;
+                }
+
+                $vectors = $this->embedMany($settings, array_column($pending, 'document'));
+                $now = now();
+                $rows = [];
+
+                foreach ($pending as $offset => $item) {
+                    $vector = $vectors[$offset] ?? [];
+
+                    if ($vector === []) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $rows[] = [
+                        'product_id' => $item['product_id'],
+                        'store_id' => $store->id,
+                        'merchant_id' => $store->merchant_id,
+                        'model' => $model,
+                        'content_hash' => $item['hash'],
+                        'embedding' => json_encode($vector),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $indexed++;
+                }
+
+                if ($rows !== []) {
+                    ProductEmbedding::query()->upsert(
+                        $rows,
+                        ['product_id'],
+                        ['store_id', 'merchant_id', 'model', 'content_hash', 'embedding', 'updated_at'],
+                    );
+                }
+            });
+
+        $orphans = ProductEmbedding::query()->where('store_id', $store->id);
+
+        if ($productIds !== []) {
+            $orphans->whereNotIn('product_id', $productIds);
         }
 
-        ProductEmbedding::query()
-            ->where('store_id', $store->id)
-            ->whereNotIn('product_id', $products->pluck('id'))
-            ->delete();
+        $orphans->delete();
 
         return [
             'indexed' => $indexed,
             'skipped' => $skipped,
-            'products' => $products->count(),
+            'products' => $productsCount,
         ];
     }
 
@@ -238,19 +310,20 @@ class ProductKnowledge
     private function vectorIds(Store $store, MerchantAiSettings $settings, string $query, int $limit): array
     {
         try {
-            $vectors = $this->embedder($settings)->embed([$query], (string) config('ai.embedding_model'));
+            $needle = $this->embed($settings, $query);
         } catch (\Throwable) {
             return [];
         }
-
-        $needle = $vectors[0] ?? [];
 
         if ($needle === []) {
             return [];
         }
 
+        $model = $this->embeddingModel($settings);
+
         $scored = ProductEmbedding::query()
             ->where('store_id', $store->id)
+            ->where('model', $model)
             ->get(['product_id', 'embedding'])
             ->map(function (ProductEmbedding $row) use ($needle): array {
                 $embedding = is_array($row->embedding) ? $row->embedding : [];
@@ -260,7 +333,7 @@ class ProductKnowledge
                     'score' => $this->cosine($needle, $embedding),
                 ];
             })
-            ->filter(fn (array $row): bool => $row['score'] >= 0.25)
+            ->filter(fn (array $row): bool => $row['score'] >= ($settings->canEmbed() ? 0.25 : 0.12))
             ->sortByDesc('score')
             ->take($limit);
 
@@ -341,6 +414,49 @@ class ProductKnowledge
         }
 
         return $ids;
+    }
+
+    public function embeddingModel(MerchantAiSettings $settings): string
+    {
+        return $settings->canEmbed()
+            ? (string) config('ai.embedding_model')
+            : LocalEmbedder::MODEL;
+    }
+
+    /**
+     * @return list<float>
+     */
+    private function embed(MerchantAiSettings $settings, string $text): array
+    {
+        return $this->embedMany($settings, [$text])[0] ?? [];
+    }
+
+    /**
+     * @param  list<string>  $texts
+     * @return list<list<float>>
+     */
+    private function embedMany(MerchantAiSettings $settings, array $texts): array
+    {
+        if ($texts === []) {
+            return [];
+        }
+
+        if ($settings->canEmbed()) {
+            $vectors = [];
+
+            foreach (array_chunk($texts, 64) as $chunk) {
+                $vectors = array_merge(
+                    $vectors,
+                    $this->embedder($settings)->embed($chunk, (string) config('ai.embedding_model')),
+                );
+            }
+
+            return $vectors;
+        }
+
+        $local = new LocalEmbedder;
+
+        return array_map(fn (string $text): array => $local->embed($text), $texts);
     }
 
     private function embedder(MerchantAiSettings $settings): OpenAiClient

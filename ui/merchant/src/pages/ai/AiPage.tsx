@@ -35,7 +35,6 @@ export default function AiPage() {
   const [provider, setProvider] = useState<AiProvider>('openai')
   const [model, setModel] = useState(DEFAULT_MODELS.openai)
   const [apiKey, setApiKey] = useState('')
-  const [embeddingApiKey, setEmbeddingApiKey] = useState('')
   const [instructions, setInstructions] = useState('')
   const [saving, setSaving] = useState(false)
   const [indexing, setIndexing] = useState(false)
@@ -61,7 +60,6 @@ export default function AiPage() {
     setModel(settings.model)
     setInstructions(settings.instructions || '')
     setApiKey('')
-    setEmbeddingApiKey('')
   }
 
   const submit = async () => {
@@ -73,7 +71,6 @@ export default function AiPage() {
         model: model.trim(),
         instructions: instructions.trim() || null,
         ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
-        ...(embeddingApiKey.trim() ? { embedding_api_key: embeddingApiKey.trim() } : {}),
       }).unwrap()
       applySettings(saved)
       toast(t('app.common.saved'), 'success')
@@ -87,6 +84,14 @@ export default function AiPage() {
   const reindex = async () => {
     setIndexing(true)
     try {
+      const saved = await updateAi({
+        enabled,
+        provider,
+        model: model.trim(),
+        instructions: instructions.trim() || null,
+        ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
+      }).unwrap()
+      applySettings(saved)
       const result = await indexAi().unwrap()
       applySettings(result.settings)
       toast(t('merchant.ai.indexed', { indexed: result.indexed, products: result.products }), 'success')
@@ -147,17 +152,6 @@ export default function AiPage() {
                 helperText={data?.api_key_set ? t('merchant.ai.api_key_set') : t('merchant.ai.api_key_hint')}
               />
               <TextField
-                label={t('merchant.ai.embedding_api_key')}
-                type="password"
-                value={embeddingApiKey}
-                onChange={(event) => setEmbeddingApiKey(event.target.value)}
-                helperText={
-                  data?.embedding_api_key_set
-                    ? t('merchant.ai.embedding_api_key_set')
-                    : t('merchant.ai.embedding_api_key_hint')
-                }
-              />
-              <TextField
                 label={t('merchant.ai.instructions')}
                 value={instructions}
                 onChange={(event) => setInstructions(event.target.value)}
@@ -171,11 +165,12 @@ export default function AiPage() {
                   products: data?.products_count ?? 0,
                 })}
               </Typography>
+              <Typography color="text.secondary">{t('merchant.ai.reindex_hint')}</Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                 <Button variant="contained" onClick={() => void submit()} disabled={saving}>
                   {saving ? <CircularProgress size={22} color="inherit" /> : t('merchant.actions.save')}
                 </Button>
-                <Button variant="outlined" onClick={() => void reindex()} disabled={indexing || !data?.can_embed}>
+                <Button variant="outlined" onClick={() => void reindex()} disabled={saving || indexing}>
                   {indexing ? <CircularProgress size={22} /> : t('merchant.ai.reindex')}
                 </Button>
               </Stack>

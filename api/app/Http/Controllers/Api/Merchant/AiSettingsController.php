@@ -29,10 +29,6 @@ class AiSettingsController extends Controller
             unset($payload['api_key']);
         }
 
-        if (array_key_exists('embedding_api_key', $payload) && ! filled($payload['embedding_api_key'])) {
-            unset($payload['embedding_api_key']);
-        }
-
         if (isset($payload['provider']) && ! isset($payload['model']) && $payload['provider'] !== $settings->provider?->value) {
             $payload['model'] = AiProvider::from($payload['provider'])->defaultModel();
         }
@@ -59,12 +55,6 @@ class AiSettingsController extends Controller
     public function index(ProductKnowledge $knowledge): JsonResponse
     {
         $settings = $this->settings()->load('merchant.stores');
-
-        if (! $settings->canEmbed()) {
-            throw ValidationException::withMessages([
-                'embedding_api_key' => ['An OpenAI API key is required to index products.'],
-            ]);
-        }
 
         $indexed = 0;
         $skipped = 0;

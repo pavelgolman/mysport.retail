@@ -7,7 +7,7 @@ export const aiApi = merchantApi.injectEndpoints({
       query: () => '/ai',
       providesTags: ['Ai'],
     }),
-    updateAi: build.mutation<MerchantAiSettings, Partial<MerchantAiSettings> & { api_key?: string; embedding_api_key?: string }>({
+    updateAi: build.mutation<MerchantAiSettings, Partial<MerchantAiSettings> & { api_key?: string }>({
       query: (body) => ({ url: '/ai', method: 'PUT', body }),
       invalidatesTags: ['Ai'],
     }),

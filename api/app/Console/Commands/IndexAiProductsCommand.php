@@ -41,12 +41,6 @@ class IndexAiProductsCommand extends Command
         foreach ($merchants as $merchant) {
             $settings = $merchant->aiSettings()->firstOrCreate([], MerchantAiSettings::defaults());
 
-            if (! $settings->canEmbed()) {
-                $this->warn("Skip {$merchant->key}: embedding API key is missing.");
-
-                continue;
-            }
-
             $stores = $merchant->stores()
                 ->when($this->option('store'), function ($query): void {
                     $store = (string) $this->option('store');

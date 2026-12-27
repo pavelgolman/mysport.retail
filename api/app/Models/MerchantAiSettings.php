@@ -60,10 +60,6 @@ class MerchantAiSettings extends Model
 
     public function embeddingApiKey(): ?string
     {
-        if (filled($this->embedding_api_key)) {
-            return $this->embedding_api_key;
-        }
-
         if ($this->provider === AiProvider::OpenAi && filled($this->api_key)) {
             return $this->api_key;
         }

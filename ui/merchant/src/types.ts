@@ -134,8 +134,6 @@ export type MerchantAiSettings = {
   provider: AiProvider
   model: string
   api_key_set: boolean
-  embedding_api_key_set: boolean
-  can_embed: boolean
   instructions?: string | null
   products_count: number
   indexed_count: number

@@ -27,7 +27,8 @@ class StoreAiWebhookTest extends TestCase
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), '/sendMessage')
-                && str_contains((string) $request['text'], 'консультант магазину');
+                && str_contains((string) $request['text'], 'консультант магазину')
+                && str_contains((string) $request['text'], StoreTelegram::OPEN_SHOP);
         });
     }
 

@@ -12,7 +12,9 @@ use Illuminate\Validation\ValidationException;
 
 class StoreTelegram
 {
-    public const WELCOME = 'Ласкаво просимо до Будинку Тканин 🏡✨. Для початку роботи натисніть, будь ласка, кнопку "Магазин" біля поля вводу тексту.';
+    public const OPEN_SHOP = 'Для початку роботи натисніть, будь ласка, кнопку "Магазин" біля поля вводу тексту.';
+
+    public const WELCOME = 'Ласкаво просимо до Будинку Тканин 🏡✨. '.self::OPEN_SHOP;
 
     public static function findStoreByBotName(string $bot): ?Store
     {
@@ -147,7 +149,7 @@ class StoreTelegram
 
     private static function aiWelcome(Store $store): string
     {
-        return 'Вітаю! Я консультант магазину '.$store->name.'. Напишіть, що шукаєте — допоможу обрати товар, розповім про наявність, ціни та доставку.';
+        return 'Вітаю! Я консультант магазину '.$store->name.'. Напишіть, що шукаєте — допоможу обрати товар, розповім про наявність, ціни та доставку. '.self::OPEN_SHOP;
     }
 
     /**

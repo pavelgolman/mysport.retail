@@ -27,8 +27,6 @@ class MerchantAiSettingsResource extends JsonResource
             'provider' => $settings->provider instanceof AiProvider ? $settings->provider->value : (string) $settings->provider,
             'model' => $settings->model,
             'api_key_set' => filled($settings->api_key),
-            'embedding_api_key_set' => filled($settings->embedding_api_key),
-            'can_embed' => $settings->canEmbed(),
             'instructions' => $settings->instructions,
             'products_count' => $products,
             'indexed_count' => $indexed,

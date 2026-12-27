@@ -48,4 +48,22 @@ class ProductKnowledgeTest extends TestCase
         $this->assertSame('199.00', $results[0]['price']);
         $this->assertTrue($results[0]['in_stock']);
     }
+
+    public function test_local_embeddings_find_similar_ukrainian_product(): void
+    {
+        $store = Store::factory()->create();
+        $product = Product::factory()->create([
+            'store_id' => $store->id,
+            'name' => 'Льон натуральний',
+            'description' => 'Тканина для штор',
+        ]);
+        $settings = MerchantAiSettings::query()->find($store->merchant_id);
+        $knowledge = new ProductKnowledge;
+        $knowledge->indexProduct($product->load(['categories', 'stocks', 'store']), $settings);
+
+        $results = $knowledge->search($store, $settings, ['query' => 'лляна тканина для штор']);
+
+        $this->assertNotEmpty($results);
+        $this->assertSame($product->id, $results[0]['id']);
+    }
 }
