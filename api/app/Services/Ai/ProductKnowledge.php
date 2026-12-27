@@ -7,6 +7,7 @@ use App\Models\MerchantAiSettings;
 use App\Models\Product;
 use App\Models\ProductEmbedding;
 use App\Models\Store;
+use App\Support\MediaThumb;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -62,7 +63,7 @@ class ProductKnowledge
                 'price' => number_format((float) $stock->price, 2, '.', ''),
                 'left' => (int) $stock->left,
             ])->values()->all(),
-            'image_url' => $product->mainMedia?->getUrl(),
+            'image_url' => MediaThumb::url($product->mainMedia),
         ];
     }
 

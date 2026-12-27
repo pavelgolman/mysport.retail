@@ -2,7 +2,9 @@
 
 namespace App\Models\Concerns;
 
+use App\Support\MediaThumb;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 trait HasPhotos
@@ -17,6 +19,14 @@ trait HasPhotos
                 'image/webp',
                 'image/gif',
             ]);
+    }
+
+    public function registerPhotoConversions(): void
+    {
+        $this->addMediaConversion(MediaThumb::CONVERSION)
+            ->fit(Fit::Max, MediaThumb::SIZE, MediaThumb::SIZE)
+            ->nonQueued()
+            ->performOnCollections('photos');
     }
 
     public function mainMedia(): BelongsTo

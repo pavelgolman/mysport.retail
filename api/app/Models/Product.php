@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 #[Fillable(['store_id', 'name', 'description', 'is_active', 'main_media_id', 'external_id'])]
 class Product extends Model implements HasMedia
@@ -52,5 +53,10 @@ class Product extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->registerPhotoCollections();
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->registerPhotoConversions();
     }
 }

@@ -45,6 +45,8 @@ class ProductCrudTest extends TestCase
 
         $upload->assertCreated();
         $photoId = $upload->json('photos.0.id');
+        $this->assertNotEmpty($upload->json('photos.0.thumb_url'));
+        $this->assertNotSame($upload->json('photos.0.url'), $upload->json('photos.0.thumb_url'));
 
         $this->withToken($token)
             ->putJson("/api/merchant/stores/{$store->id}/products/{$id}", [
