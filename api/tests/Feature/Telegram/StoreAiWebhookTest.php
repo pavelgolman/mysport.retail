@@ -35,6 +35,37 @@ class StoreAiWebhookTest extends TestCase
         });
     }
 
+    public function test_consultant_is_instructed_to_always_reply_in_ukrainian(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'api.openai.com/v1/chat/completions')) {
+                return Http::response([
+                    'choices' => [[
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => 'Так, допоможу обрати тканину.',
+                        ],
+                    ]],
+                ]);
+            }
+
+            return Http::response(['ok' => true, 'result' => []], 200);
+        });
+
+        $store = $this->readyStore();
+
+        $this->postWebhook($store, 'Здравствуйте, есть лён?')->assertOk();
+
+        Http::assertSent(function ($request) {
+            $system = collect($request['messages'] ?? [])->firstWhere('role', 'system');
+
+            return str_contains($request->url(), 'api.openai.com/v1/chat/completions')
+                && is_array($system)
+                && str_contains((string) ($system['content'] ?? ''), 'Завжди відповідай українською')
+                && str_contains((string) ($system['content'] ?? ''), 'навіть якщо клієнт пише іншою мовою');
+        });
+    }
+
     public function test_ai_consultant_searches_catalog_and_replies_with_product_card(): void
     {
         Http::fake(function ($request) {
