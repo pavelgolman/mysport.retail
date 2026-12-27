@@ -33,6 +33,10 @@ class AiSettingsController extends Controller
             $payload['model'] = AiProvider::from($payload['provider'])->defaultModel();
         }
 
+        if (isset($payload['model']) && is_string($payload['model'])) {
+            $payload['model'] = AiProvider::resolveModel($payload['model']);
+        }
+
         $settings->fill($payload);
 
         if ($settings->enabled && ! filled($settings->api_key)) {

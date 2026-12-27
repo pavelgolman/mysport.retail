@@ -120,7 +120,7 @@ const ua = {
         anthropic: 'Claude',
       },
       model: 'Модель',
-      model_hint: 'Наприклад gpt-4o-mini або claude-sonnet-4-5',
+      model_hint: 'Наприклад gpt-4o-mini або claude-sonnet-5-6',
       api_key: 'API ключ',
       api_key_set: 'Ключ збережено. Залиште поле порожнім, щоб не змінювати.',
       api_key_hint: 'Один ключ обраного провайдера: ChatGPT або Claude',

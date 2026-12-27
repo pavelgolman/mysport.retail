@@ -44,11 +44,17 @@ class StoreSalesAgent
                 break;
             }
 
-            $messages[] = [
+            $assistant = [
                 'role' => 'assistant',
                 'content' => $result['text'],
                 'tool_calls' => $result['tool_calls'],
             ];
+
+            if (isset($result['content_blocks'])) {
+                $assistant['content_blocks'] = $result['content_blocks'];
+            }
+
+            $messages[] = $assistant;
 
             foreach ($result['tool_calls'] as $call) {
                 $output = $this->runTool($store, $settings, $call['name'], $call['arguments'], $shown);
@@ -81,7 +87,7 @@ class StoreSalesAgent
     private function client(MerchantAiSettings $settings): LlmClient
     {
         $key = (string) $settings->api_key;
-        $model = (string) $settings->model;
+        $model = AiProvider::resolveModel((string) $settings->model);
 
         return match ($settings->provider) {
             AiProvider::Anthropic => new AnthropicClient($key, $model),

@@ -25,7 +25,7 @@ class MerchantAiSettingsResource extends JsonResource
         return [
             'enabled' => (bool) $settings->enabled,
             'provider' => $settings->provider instanceof AiProvider ? $settings->provider->value : (string) $settings->provider,
-            'model' => $settings->model,
+            'model' => AiProvider::resolveModel((string) $settings->model),
             'api_key_set' => filled($settings->api_key),
             'instructions' => $settings->instructions,
             'products_count' => $products,

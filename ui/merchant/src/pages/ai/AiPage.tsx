@@ -22,7 +22,7 @@ import { useGetAiQuery, useIndexAiMutation, useUpdateAiMutation } from './api.ts
 
 const DEFAULT_MODELS: Record<AiProvider, string> = {
   openai: 'gpt-4o-mini',
-  anthropic: 'claude-sonnet-4-5',
+  anthropic: 'claude-sonnet-5-6',
 }
 
 export default function AiPage() {

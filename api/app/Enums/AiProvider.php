@@ -11,7 +11,15 @@ enum AiProvider: string
     {
         return match ($this) {
             self::OpenAi => 'gpt-4o-mini',
-            self::Anthropic => 'claude-sonnet-4-5',
+            self::Anthropic => 'claude-sonnet-5-6',
+        };
+    }
+
+    public static function resolveModel(string $model): string
+    {
+        return match ($model) {
+            'claude-sonnet-4-5', 'claude-sonnet-4-5-20250929' => 'claude-sonnet-5-6',
+            default => $model,
         };
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Enums\AiProvider;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -15,13 +16,13 @@ class AnthropicClient implements LlmClient
     /**
      * @param  list<array<string, mixed>>  $messages
      * @param  list<array<string, mixed>>  $tools
-     * @return array{text: string, tool_calls: list<array{id: string, name: string, arguments: array<string, mixed>}>}
+     * @return array{text: string, tool_calls: list<array{id: string, name: string, arguments: array<string, mixed>}>, content_blocks: list<array<string, mixed>>}
      */
     public function complete(string $system, array $messages, array $tools): array
     {
         $payload = [
-            'model' => $this->model,
-            'max_tokens' => 1200,
+            'model' => AiProvider::resolveModel($this->model),
+            'max_tokens' => 4096,
             'system' => $system,
             'messages' => $this->toAnthropicMessages($messages),
         ];
@@ -38,7 +39,7 @@ class AnthropicClient implements LlmClient
             'x-api-key' => $this->apiKey,
             'anthropic-version' => '2023-06-01',
         ])
-            ->timeout(60)
+            ->timeout(90)
             ->acceptJson()
             ->asJson()
             ->post('https://api.anthropic.com/v1/messages', $payload);
@@ -55,11 +56,14 @@ class AnthropicClient implements LlmClient
 
         $text = [];
         $toolCalls = [];
+        $contentBlocks = [];
 
         foreach ($blocks as $block) {
             if (! is_array($block)) {
                 continue;
             }
+
+            $contentBlocks[] = $block;
 
             if (($block['type'] ?? '') === 'text' && is_string($block['text'] ?? null)) {
                 $text[] = $block['text'];
@@ -78,6 +82,7 @@ class AnthropicClient implements LlmClient
         return [
             'text' => trim(implode("\n", $text)),
             'tool_calls' => $toolCalls,
+            'content_blocks' => $contentBlocks,
         ];
     }
 
@@ -112,6 +117,15 @@ class AnthropicClient implements LlmClient
                         'tool_use_id' => $message['tool_call_id'] ?? '',
                         'content' => (string) ($message['content'] ?? ''),
                     ]],
+                ];
+
+                continue;
+            }
+
+            if ($role === 'assistant' && isset($message['content_blocks']) && is_array($message['content_blocks'])) {
+                $converted[] = [
+                    'role' => 'assistant',
+                    'content' => $message['content_blocks'],
                 ];
 
                 continue;

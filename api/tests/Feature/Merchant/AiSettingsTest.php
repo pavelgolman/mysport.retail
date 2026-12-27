@@ -43,14 +43,14 @@ class AiSettingsTest extends TestCase
             ->putJson('/api/merchant/ai', [
                 'enabled' => true,
                 'provider' => 'anthropic',
-                'model' => 'claude-sonnet-4-5',
+                'model' => 'claude-sonnet-5-6',
                 'api_key' => 'sk-ant-secret',
                 'instructions' => 'Пропонуй тканини для штор.',
             ])
             ->assertOk()
             ->assertJsonPath('enabled', true)
             ->assertJsonPath('provider', 'anthropic')
-            ->assertJsonPath('model', 'claude-sonnet-4-5')
+            ->assertJsonPath('model', 'claude-sonnet-5-6')
             ->assertJsonPath('api_key_set', true)
             ->assertJsonPath('ready', true)
             ->assertJsonMissingPath('api_key')
@@ -59,6 +59,33 @@ class AiSettingsTest extends TestCase
 
         $settings = MerchantAiSettings::query()->find($merchant->id);
         $this->assertSame('sk-ant-secret', $settings?->api_key);
+    }
+
+    public function test_retired_claude_model_is_replaced_on_read_and_save(): void
+    {
+        [$token, $merchant] = $this->merchantAuth();
+        $merchant->aiSettings->forceFill([
+            'enabled' => true,
+            'provider' => 'anthropic',
+            'model' => 'claude-sonnet-4-5',
+            'api_key' => 'sk-ant-secret',
+        ])->save();
+
+        $this->withToken($token)
+            ->getJson('/api/merchant/ai')
+            ->assertOk()
+            ->assertJsonPath('model', 'claude-sonnet-5-6');
+
+        $this->withToken($token)
+            ->putJson('/api/merchant/ai', [
+                'enabled' => true,
+                'provider' => 'anthropic',
+                'model' => 'claude-sonnet-4-5',
+            ])
+            ->assertOk()
+            ->assertJsonPath('model', 'claude-sonnet-5-6');
+
+        $this->assertSame('claude-sonnet-5-6', $merchant->aiSettings()->first()?->model);
     }
 
     public function test_empty_api_key_keeps_the_stored_key(): void
@@ -139,7 +166,7 @@ class AiSettingsTest extends TestCase
         $merchant->aiSettings->forceFill([
             'enabled' => true,
             'provider' => 'anthropic',
-            'model' => 'claude-sonnet-4-5',
+            'model' => 'claude-sonnet-5-6',
             'api_key' => 'sk-ant-secret',
         ])->save();
         $product = Product::factory()->create([
@@ -169,7 +196,7 @@ class AiSettingsTest extends TestCase
         $merchant->aiSettings->forceFill([
             'enabled' => true,
             'provider' => 'anthropic',
-            'model' => 'claude-sonnet-4-5',
+            'model' => 'claude-sonnet-5-6',
             'api_key' => 'sk-ant-secret',
             'embedding_api_key' => 'sk-openai-embed',
         ])->save();
