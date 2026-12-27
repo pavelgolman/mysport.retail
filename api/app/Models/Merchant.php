@@ -28,6 +28,7 @@ class Merchant extends Model implements HasMedia
     {
         static::created(function (Merchant $merchant): void {
             $merchant->settings()->firstOrCreate([]);
+            $merchant->aiSettings()->firstOrCreate([], MerchantAiSettings::defaults());
             $merchant->site()->firstOrCreate([], [
                 'content' => PromoSiteContent::defaults(),
             ]);
@@ -37,6 +38,11 @@ class Merchant extends Model implements HasMedia
     public function settings(): HasOne
     {
         return $this->hasOne(MerchantSettings::class);
+    }
+
+    public function aiSettings(): HasOne
+    {
+        return $this->hasOne(MerchantAiSettings::class);
     }
 
     public function site(): HasOne

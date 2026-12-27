@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Product;
+use App\Models\ProductStock;
+use App\Observers\ProductObserver;
+use App\Observers\ProductStockObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JsonResource::withoutWrapping();
+
+        Product::observe(ProductObserver::class);
+        ProductStock::observe(ProductStockObserver::class);
 
         Password::defaults(fn () => Password::min(8));
 

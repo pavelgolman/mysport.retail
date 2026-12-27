@@ -2,9 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\MerchantAiSettings;
 use App\Models\Store;
+use App\Services\Ai\StoreSalesAgent;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class StoreTelegram
@@ -77,12 +80,47 @@ class StoreTelegram
             return;
         }
 
-        $token = self::token($store);
+        $chatId = (int) $chatId;
+        $text = trim((string) data_get($update, 'message.text', ''));
+        $settings = self::aiSettings($store);
 
-        Http::asJson()->post(self::apiUrl($token, 'sendMessage'), [
-            'chat_id' => (int) $chatId,
-            'text' => self::WELCOME,
-        ]);
+        if (! $settings instanceof MerchantAiSettings || ! $settings->isReady()) {
+            self::sendMessage($store, $chatId, self::WELCOME);
+
+            return;
+        }
+
+        if ($text === '') {
+            self::sendMessage($store, $chatId, 'Надішліть текстове повідомлення — підкажу по товарах і допоможу обрати.');
+
+            return;
+        }
+
+        if (in_array(mb_strtolower($text), ['/start', '/help'], true)) {
+            self::sendMessage($store, $chatId, self::aiWelcome($store));
+
+            return;
+        }
+
+        self::sendChatAction($store, $chatId);
+
+        try {
+            $reply = app(StoreSalesAgent::class)->reply($store, $settings, $chatId, $text);
+        } catch (\Throwable $exception) {
+            Log::warning('Store AI reply failed.', [
+                'store_id' => $store->id,
+                'message' => $exception->getMessage(),
+            ]);
+            self::sendMessage($store, $chatId, 'Зараз не можу відповісти. Спробуйте ще раз або відкрийте магазин.');
+
+            return;
+        }
+
+        self::sendMessage($store, $chatId, $reply['text']);
+
+        foreach (array_slice($reply['products'], 0, 3) as $product) {
+            self::sendProductCard($store, $chatId, $product);
+        }
     }
 
     public static function token(Store $store): string
@@ -96,6 +134,94 @@ class StoreTelegram
         }
 
         return $token;
+    }
+
+    private static function aiSettings(Store $store): ?MerchantAiSettings
+    {
+        $store->loadMissing('merchant.aiSettings');
+
+        $settings = $store->merchant?->aiSettings;
+
+        return $settings instanceof MerchantAiSettings ? $settings : null;
+    }
+
+    private static function aiWelcome(Store $store): string
+    {
+        return 'Вітаю! Я консультант магазину '.$store->name.'. Напишіть, що шукаєте — допоможу обрати товар, розповім про наявність, ціни та доставку.';
+    }
+
+    /**
+     * @param  array<string, mixed>  $product
+     */
+    private static function sendProductCard(Store $store, int $chatId, array $product): void
+    {
+        $currency = $store->merchant?->settings?->currency ?: 'UAH';
+        $price = filled($product['price'] ?? null) ? $product['price'].' '.$currency : 'ціна за запитом';
+        $stock = ! empty($product['in_stock']) ? 'в наявності' : 'немає в наявності';
+        $caption = trim(($product['name'] ?? 'Товар')."\n".$price.' · '.$stock);
+        $keyboard = self::productKeyboard($store, (int) ($product['id'] ?? 0));
+        $photo = $product['image_url'] ?? null;
+
+        if (is_string($photo) && $photo !== '') {
+            $response = Http::asJson()->post(self::apiUrl(self::token($store), 'sendPhoto'), [
+                'chat_id' => $chatId,
+                'photo' => $photo,
+                'caption' => mb_substr($caption, 0, 1024),
+                'reply_markup' => $keyboard,
+            ]);
+
+            if ($response->successful() && $response->json('ok') === true) {
+                return;
+            }
+        }
+
+        self::sendMessage($store, $chatId, $caption, $keyboard);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private static function productKeyboard(Store $store, int $productId): ?array
+    {
+        $bot = $store->telegram_bot_name;
+
+        if (! is_string($bot) || $bot === '' || $productId < 1) {
+            return null;
+        }
+
+        return [
+            'inline_keyboard' => [[
+                [
+                    'text' => 'Відкрити товар',
+                    'url' => 'https://t.me/'.$bot.'?startapp=product_'.$productId,
+                ],
+            ]],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $keyboard
+     */
+    private static function sendMessage(Store $store, int $chatId, string $text, ?array $keyboard = null): void
+    {
+        $payload = [
+            'chat_id' => $chatId,
+            'text' => mb_substr($text, 0, 4096),
+        ];
+
+        if ($keyboard !== null) {
+            $payload['reply_markup'] = $keyboard;
+        }
+
+        Http::asJson()->post(self::apiUrl(self::token($store), 'sendMessage'), $payload);
+    }
+
+    private static function sendChatAction(Store $store, int $chatId): void
+    {
+        Http::asJson()->post(self::apiUrl(self::token($store), 'sendChatAction'), [
+            'chat_id' => $chatId,
+            'action' => 'typing',
+        ]);
     }
 
     private static function apiUrl(string $token, string $method): string

@@ -126,3 +126,18 @@ export type MerchantSite = {
   landing_domain?: string | null
   content: SiteContent
 }
+
+export type AiProvider = 'openai' | 'anthropic'
+
+export type MerchantAiSettings = {
+  enabled: boolean
+  provider: AiProvider
+  model: string
+  api_key_set: boolean
+  embedding_api_key_set: boolean
+  can_embed: boolean
+  instructions?: string | null
+  products_count: number
+  indexed_count: number
+  ready: boolean
+}

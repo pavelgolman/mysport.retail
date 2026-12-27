@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Services\Ai;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class AnthropicClient implements LlmClient
+{
+    public function __construct(
+        public string $apiKey,
+        public string $model,
+    ) {}
+
+    /**
+     * @param  list<array<string, mixed>>  $messages
+     * @param  list<array<string, mixed>>  $tools
+     * @return array{text: string, tool_calls: list<array{id: string, name: string, arguments: array<string, mixed>}>}
+     */
+    public function complete(string $system, array $messages, array $tools): array
+    {
+        $payload = [
+            'model' => $this->model,
+            'max_tokens' => 1200,
+            'system' => $system,
+            'messages' => $this->toAnthropicMessages($messages),
+        ];
+
+        if ($tools !== []) {
+            $payload['tools'] = array_map(fn (array $tool): array => [
+                'name' => $tool['name'],
+                'description' => $tool['description'],
+                'input_schema' => $tool['parameters'],
+            ], $tools);
+        }
+
+        $response = Http::withHeaders([
+            'x-api-key' => $this->apiKey,
+            'anthropic-version' => '2023-06-01',
+        ])
+            ->timeout(60)
+            ->acceptJson()
+            ->asJson()
+            ->post('https://api.anthropic.com/v1/messages', $payload);
+
+        if (! $response->successful()) {
+            throw new RuntimeException($this->errorMessage($response->json('error.message'), 'Anthropic request failed.'));
+        }
+
+        $blocks = $response->json('content');
+
+        if (! is_array($blocks)) {
+            throw new RuntimeException('Anthropic returned an empty response.');
+        }
+
+        $text = [];
+        $toolCalls = [];
+
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            if (($block['type'] ?? '') === 'text' && is_string($block['text'] ?? null)) {
+                $text[] = $block['text'];
+            }
+
+            if (($block['type'] ?? '') === 'tool_use') {
+                $input = $block['input'] ?? [];
+                $toolCalls[] = [
+                    'id' => (string) ($block['id'] ?? ''),
+                    'name' => (string) ($block['name'] ?? ''),
+                    'arguments' => is_array($input) ? $input : [],
+                ];
+            }
+        }
+
+        return [
+            'text' => trim(implode("\n", $text)),
+            'tool_calls' => $toolCalls,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $messages
+     * @return list<array<string, mixed>>
+     */
+    private function toAnthropicMessages(array $messages): array
+    {
+        $converted = [];
+
+        foreach ($messages as $message) {
+            $role = $message['role'] ?? '';
+
+            if ($role === 'tool') {
+                $last = array_key_last($converted);
+
+                if ($last !== null && ($converted[$last]['role'] ?? '') === 'user' && is_array($converted[$last]['content'] ?? null)) {
+                    $converted[$last]['content'][] = [
+                        'type' => 'tool_result',
+                        'tool_use_id' => $message['tool_call_id'] ?? '',
+                        'content' => (string) ($message['content'] ?? ''),
+                    ];
+
+                    continue;
+                }
+
+                $converted[] = [
+                    'role' => 'user',
+                    'content' => [[
+                        'type' => 'tool_result',
+                        'tool_use_id' => $message['tool_call_id'] ?? '',
+                        'content' => (string) ($message['content'] ?? ''),
+                    ]],
+                ];
+
+                continue;
+            }
+
+            if ($role === 'assistant' && isset($message['tool_calls'])) {
+                $content = [];
+
+                if (filled($message['content'] ?? null)) {
+                    $content[] = [
+                        'type' => 'text',
+                        'text' => (string) $message['content'],
+                    ];
+                }
+
+                foreach ($message['tool_calls'] as $call) {
+                    $content[] = [
+                        'type' => 'tool_use',
+                        'id' => $call['id'],
+                        'name' => $call['name'],
+                        'input' => $call['arguments'],
+                    ];
+                }
+
+                $converted[] = [
+                    'role' => 'assistant',
+                    'content' => $content,
+                ];
+
+                continue;
+            }
+
+            $converted[] = [
+                'role' => $role === 'assistant' ? 'assistant' : 'user',
+                'content' => (string) ($message['content'] ?? ''),
+            ];
+        }
+
+        return $converted;
+    }
+
+    private function errorMessage(mixed $message, string $fallback): string
+    {
+        return is_string($message) && $message !== '' ? $message : $fallback;
+    }
+}

@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Client;
 use App\Models\Manager;
 use App\Models\Merchant;
+use App\Models\MerchantAiSettings;
 use App\Models\MerchantSettings;
 use App\Models\MerchantSite;
 use App\Models\MerchantUser;
@@ -41,6 +42,11 @@ class DemoAccountsSeeder extends Seeder
         MerchantSettings::query()->updateOrCreate(
             ['merchant_id' => $merchant->id],
             ['currency' => 'UAH'],
+        );
+
+        MerchantAiSettings::query()->firstOrCreate(
+            ['merchant_id' => $merchant->id],
+            MerchantAiSettings::defaults(),
         );
 
         MerchantSite::query()->updateOrCreate(

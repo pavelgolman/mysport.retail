@@ -44,10 +44,10 @@ URL магазину завжди `/`, `/shop`, `/cart` тощо. Шлях `/the
 
 ## Деплой
 
-Спочатку зберіть loader і потрібні теми (`npm run build`). Потім з `ui/store`:
+З `ui/store` скрипт спочатку збирає потрібні пакети, потім синхронізує їх на сервер:
 
 ```bash
-./sync.sh           # loader і всі зібрані теми
+./sync.sh           # зібрати і викласти loader і всі теми
 ./sync.sh loader    # лише loader
 ./sync.sh nest      # лише тема nest
 ./sync.sh evara     # лише тема evara

@@ -35,8 +35,8 @@ const THEME_KEY = 'premium_theme'
 
 function initialTheme(): Theme {
   const saved = readJson<Theme | null>(THEME_KEY, null)
-  if (saved) return saved
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  if (saved === 'light' || saved === 'dark') return saved
+  return 'light'
 }
 
 export function UiProvider({ children }: { children: ReactNode }) {
@@ -52,6 +52,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111110' : '#f6f4ef')
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
   }, [theme])
 
   const dismiss = useCallback((id: number) => {

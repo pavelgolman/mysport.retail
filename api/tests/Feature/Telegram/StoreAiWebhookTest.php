@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Telegram;
+
+use App\Models\Product;
+use App\Models\ProductStock;
+use App\Models\Store;
+use App\Models\Warehouse;
+use App\Support\StoreTelegram;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class StoreAiWebhookTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_start_uses_ai_welcome_when_consultant_is_ready(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
+        ]);
+
+        $store = $this->readyStore();
+
+        $this->postWebhook($store, '/start')->assertOk();
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/sendMessage')
+                && str_contains((string) $request['text'], 'консультант магазину');
+        });
+    }
+
+    public function test_ai_consultant_searches_catalog_and_replies_with_product_card(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), 'api.openai.com/v1/embeddings')) {
+                return Http::response([
+                    'data' => [
+                        ['index' => 0, 'embedding' => [0.2, 0.1, 0.0]],
+                    ],
+                ]);
+            }
+
+            if (str_contains($request->url(), 'api.openai.com/v1/chat/completions')) {
+                $messages = $request['messages'] ?? [];
+                $hasToolResult = collect($messages)->contains(fn ($message) => ($message['role'] ?? '') === 'tool');
+
+                if (! $hasToolResult) {
+                    return Http::response([
+                        'choices' => [[
+                            'message' => [
+                                'role' => 'assistant',
+                                'content' => null,
+                                'tool_calls' => [[
+                                    'id' => 'call_1',
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'search_products',
+                                        'arguments' => '{"query":"льон"}',
+                                    ],
+                                ]],
+                            ],
+                        ]],
+                    ]);
+                }
+
+                return Http::response([
+                    'choices' => [[
+                        'message' => [
+                            'role' => 'assistant',
+                            'content' => 'Є льон натуральний, 250.00 UAH.',
+                        ],
+                    ]],
+                ]);
+            }
+
+            return Http::response(['ok' => true, 'result' => []], 200);
+        });
+
+        $store = $this->readyStore();
+        $product = Product::factory()->create([
+            'store_id' => $store->id,
+            'name' => 'Льон натуральний',
+            'description' => 'Легка тканина',
+        ]);
+        $warehouse = Warehouse::factory()->create(['store_id' => $store->id]);
+        ProductStock::factory()->create([
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'price' => 250,
+            'quantity' => 4,
+            'sold' => 0,
+        ]);
+
+        $this->postWebhook($store, 'Покажіть льон')->assertOk();
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/sendMessage')
+                && ($request['text'] ?? '') === 'Є льон натуральний, 250.00 UAH.';
+        });
+
+        Http::assertSent(function ($request) use ($product) {
+            return str_contains($request->url(), '/sendMessage')
+                && str_contains((string) ($request['text'] ?? ''), 'Льон натуральний')
+                && str_contains((string) data_get($request['reply_markup'] ?? [], 'inline_keyboard.0.0.url'), 'startapp=product_'.$product->id);
+        });
+    }
+
+    public function test_disabled_ai_keeps_the_plain_welcome(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
+        ]);
+
+        $store = Store::factory()->create([
+            'telegram_bot_name' => 'BudynokTkanynBot',
+            'telegram_bot_token' => '123:STORE-TOKEN',
+        ]);
+
+        $this->postWebhook($store, 'Привіт')->assertOk();
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/sendMessage')
+                && ($request['text'] ?? '') === StoreTelegram::WELCOME;
+        });
+    }
+
+    private function readyStore(): Store
+    {
+        $store = Store::factory()->create([
+            'name' => 'Будинок Тканин',
+            'telegram_bot_name' => 'BudynokTkanynBot',
+            'telegram_bot_token' => '123:STORE-TOKEN',
+        ]);
+
+        $store->merchant->aiSettings->forceFill([
+            'enabled' => true,
+            'provider' => 'openai',
+            'model' => 'gpt-4o-mini',
+            'api_key' => 'sk-test',
+        ])->save();
+
+        return $store->fresh(['merchant.aiSettings', 'merchant.settings']);
+    }
+
+    private function postWebhook(Store $store, string $text)
+    {
+        return $this->withHeaders([
+            'X-Telegram-Bot-Api-Secret-Token' => StoreTelegram::webhookSecret($store),
+        ])->postJson("/api/telegram/stores/{$store->id}/webhook", [
+            'update_id' => 1,
+            'message' => [
+                'message_id' => 10,
+                'chat' => ['id' => 555, 'type' => 'private'],
+                'text' => $text,
+            ],
+        ]);
+    }
+}

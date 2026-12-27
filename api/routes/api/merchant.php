@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Merchant\AiSettingsController;
 use App\Http\Controllers\Api\Merchant\CategoryController;
 use App\Http\Controllers\Api\Merchant\CategoryPhotoController;
 use App\Http\Controllers\Api\Merchant\CustomerController;
@@ -38,6 +39,9 @@ Route::middleware(['auth:merchant', 'active'])->group(function (): void {
     Route::put('stores/{store}/home', [HomeController::class, 'update']);
     Route::get('site', [SiteController::class, 'show']);
     Route::put('site', [SiteController::class, 'update']);
+    Route::get('ai', [AiSettingsController::class, 'show']);
+    Route::put('ai', [AiSettingsController::class, 'update']);
+    Route::post('ai/index', [AiSettingsController::class, 'index']);
 
     Route::apiResource('stores.categories', CategoryController::class)->scoped();
     Route::post('stores/{store}/categories/{category}/photos', [CategoryPhotoController::class, 'store']);

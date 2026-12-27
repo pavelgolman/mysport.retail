@@ -2,6 +2,7 @@ import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded'
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded'
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
 import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded'
+import SmartToyRoundedIcon from '@mui/icons-material/SmartToyRounded'
 import StoreRoundedIcon from '@mui/icons-material/StoreRounded'
 import WarehouseRoundedIcon from '@mui/icons-material/WarehouseRounded'
 import type { ReactNode } from 'react'
@@ -71,6 +72,13 @@ export function buildNavItems(t: TFunction): NavItem[] {
       icon: <LanguageRoundedIcon />,
       to: '/site',
       match: starts('/site'),
+    },
+    {
+      key: 'ai',
+      label: t('merchant.nav.ai'),
+      icon: <SmartToyRoundedIcon />,
+      to: '/ai',
+      match: starts('/ai'),
     },
   ]
 }
