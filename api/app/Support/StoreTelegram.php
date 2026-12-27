@@ -278,7 +278,7 @@ class StoreTelegram
      */
     private static function sendMessage(Store $store, int $chatId, string $text, ?array $keyboard = null): void
     {
-        if (self::sendRichMessage($store, $chatId, TelegramRichHtml::fromText($text), $keyboard)) {
+        if (self::sendRichMessage($store, $chatId, TelegramRichHtml::fromConsultantText($text), $keyboard)) {
             return;
         }
 

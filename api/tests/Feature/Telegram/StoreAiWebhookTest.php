@@ -62,7 +62,8 @@ class StoreAiWebhookTest extends TestCase
             return str_contains($request->url(), 'api.openai.com/v1/chat/completions')
                 && is_array($system)
                 && str_contains((string) ($system['content'] ?? ''), 'Завжди відповідай українською')
-                && str_contains((string) ($system['content'] ?? ''), 'навіть якщо клієнт пише іншою мовою');
+                && str_contains((string) ($system['content'] ?? ''), 'навіть якщо клієнт пише іншою мовою')
+                && str_contains((string) ($system['content'] ?? ''), 'Не став таблиці, списки товарів, ціни, наявність і фото');
         });
     }
 

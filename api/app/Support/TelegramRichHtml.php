@@ -64,6 +64,11 @@ class TelegramRichHtml
         return mb_substr(self::fromPlain($text), 0, 32768);
     }
 
+    public static function fromConsultantText(string $text): string
+    {
+        return mb_substr(self::withoutCatalogBlocks(self::fromText($text)), 0, 32768);
+    }
+
     public static function fromPlain(string $text): string
     {
         $escaped = htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -73,6 +78,44 @@ class TelegramRichHtml
             fn (string $part): string => '<p>'.nl2br($part, false).'</p>',
             $parts,
         ));
+    }
+
+    private static function withoutCatalogBlocks(string $html): string
+    {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $wrapped = '<?xml encoding="UTF-8"><div id="tg-root">'.$html.'</div>';
+
+        if (! @$dom->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD)) {
+            return $html;
+        }
+
+        $root = $dom->getElementById('tg-root');
+
+        if (! $root instanceof DOMElement) {
+            return $html;
+        }
+
+        foreach (['table', 'img', 'figure', 'figcaption'] as $tag) {
+            $nodes = [];
+
+            foreach ($root->getElementsByTagName($tag) as $node) {
+                $nodes[] = $node;
+            }
+
+            foreach ($nodes as $node) {
+                $node->parentNode?->removeChild($node);
+            }
+        }
+
+        $output = '';
+
+        foreach ($root->childNodes as $child) {
+            $output .= $dom->saveHTML($child);
+        }
+
+        $output = trim($output);
+
+        return $output !== '' ? $output : '<p></p>';
     }
 
     public static function sanitize(string $html): string

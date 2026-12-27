@@ -39,4 +39,15 @@ class TelegramRichHtmlTest extends TestCase
         $this->assertStringContainsString('<td>Льон</td>', $html);
         $this->assertStringContainsString('src="https://cdn.example/a.jpg"', $html);
     }
+
+    public function test_consultant_text_drops_tables_and_images(): void
+    {
+        $html = TelegramRichHtml::fromConsultantText(
+            '<p>Ось кілька варіантів тканин.</p><table bordered striped><tr><th>Назва</th></tr><tr><td>Льон</td></tr></table><img src="https://cdn.example/a.jpg"/>',
+        );
+
+        $this->assertStringContainsString('Ось кілька варіантів тканин.', $html);
+        $this->assertStringNotContainsString('<table', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
 }
