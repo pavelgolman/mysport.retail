@@ -12,7 +12,7 @@ export type LoginResponse = {
 export const merchantApi = createApi({
   reducerPath: 'merchantApi',
   baseQuery: merchantBaseQuery,
-  tagTypes: ['Me', 'Stores', 'Categories', 'Products', 'Warehouses', 'Stocks', 'Site', 'Home', 'Ai'],
+  tagTypes: ['Me', 'Stores', 'Categories', 'Products', 'Warehouses', 'Stocks', 'Site', 'Home', 'Ai', 'Customers'],
   endpoints: (build) => ({
     login: build.mutation<LoginResponse, { email: string; password: string }>({
       query: (body) => ({

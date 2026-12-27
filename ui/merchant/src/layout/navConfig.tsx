@@ -1,5 +1,6 @@
 import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded'
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded'
+import PeopleRoundedIcon from '@mui/icons-material/PeopleRounded'
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
 import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded'
 import SmartToyRoundedIcon from '@mui/icons-material/SmartToyRounded'
@@ -44,6 +45,13 @@ export function buildNavItems(t: TFunction): NavItem[] {
       icon: <Inventory2RoundedIcon />,
       to: '/products',
       match: starts('/products'),
+    },
+    {
+      key: 'customers',
+      label: t('merchant.nav.customers'),
+      icon: <PeopleRoundedIcon />,
+      to: '/customers',
+      match: starts('/customers'),
     },
     {
       key: 'warehouses',

@@ -26,11 +26,11 @@ class MerchantAiSettingsResource extends JsonResource
             'enabled' => (bool) $settings->enabled,
             'provider' => $settings->provider instanceof AiProvider ? $settings->provider->value : (string) $settings->provider,
             'model' => AiProvider::resolveModel((string) $settings->model),
-            'voice_model' => filled($settings->voice_model)
+            'voice_model' => AiProvider::resolveModel(filled($settings->voice_model)
                 ? (string) $settings->voice_model
                 : ($settings->provider instanceof AiProvider
                     ? $settings->provider->defaultVoiceModel()
-                    : AiProvider::OpenAi->defaultVoiceModel()),
+                    : AiProvider::OpenAi->defaultVoiceModel())),
             'api_key_set' => filled($settings->api_key),
             'instructions' => $settings->instructions,
             'products_count' => $products,

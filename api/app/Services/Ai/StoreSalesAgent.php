@@ -12,9 +12,10 @@ class StoreSalesAgent
     public function __construct(private ProductKnowledge $knowledge) {}
 
     /**
+     * @param  list<array{media_type: string, data: string}>  $images
      * @return array{text: string, products: list<array<string, mixed>>}
      */
-    public function reply(Store $store, MerchantAiSettings $settings, int $chatId, string $userText): array
+    public function reply(Store $store, MerchantAiSettings $settings, int $chatId, string $userText, array $images = [], ?string $searchFallback = null): array
     {
         $store->loadMissing(['merchant.settings', 'contacts', 'deliverySettings']);
 
@@ -28,7 +29,13 @@ class StoreSalesAgent
 
         $history = is_array($chat->messages) ? $chat->messages : [];
         $messages = $history;
-        $messages[] = ['role' => 'user', 'content' => $userText];
+        $userMessage = ['role' => 'user', 'content' => $userText];
+
+        if ($images !== []) {
+            $userMessage['images'] = $images;
+        }
+
+        $messages[] = $userMessage;
 
         $client = $this->client($settings);
         $tools = $this->tools();
@@ -71,8 +78,10 @@ class StoreSalesAgent
             $text = 'Зараз не можу відповісти. Спробуйте ще раз або відкрийте магазин.';
         }
 
-        if ($shown === []) {
-            foreach ($this->knowledge->keywordSearch($store, $userText) as $product) {
+        $fallbackQuery = trim($searchFallback ?? ($images === [] ? $userText : ''));
+
+        if ($shown === [] && $fallbackQuery !== '') {
+            foreach ($this->knowledge->keywordSearch($store, $fallbackQuery) as $product) {
                 $shown[(int) $product['id']] = $product;
             }
         }
@@ -240,6 +249,7 @@ class StoreSalesAgent
 Не вигадуй товари, ціни, залишки чи умови доставки.
 Якщо товару немає, чесно скажи і запропонуй найближчі варіанти з каталогу.
 Клієнт може питати тут у чаті або відкрити каталог кнопкою «Магазин» біля поля вводу. Для покупки запропонуй відкрити товар у магазині. Не оформлюй замовлення сам.
+Якщо клієнт надіслав фото, визнач тканину, колір, візерунок і призначення та одразу виклич search_products.
 Якщо показуєш товари, у відповіді залиш лише 1–2 речення на кшталт: що є в каталозі і що нижче будуть варіанти.
 Не перелічуй назви, ціни, наявність, склад і опис товарів: бот сам надішле кожен товар окремим повідомленням.
 Не став таблиці, нумеровані списки, markdown і фото. Можна простий HTML: p, br, b, i.

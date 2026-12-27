@@ -59,7 +59,7 @@ class StoreVoiceWebhookTest extends TestCase
             return Http::response(['ok' => true, 'result' => []], 200);
         });
 
-        $store = $this->readyStore('openai', 'gpt-4o-mini', 'gpt-4o-mini', 'sk-openai');
+        $store = $this->readyStore('openai', 'gpt-6-luna', 'gpt-6-luna', 'sk-openai');
 
         $this->postVoice($store)->assertOk();
 
@@ -70,7 +70,8 @@ class StoreVoiceWebhookTest extends TestCase
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'api.openai.com/v1/chat/completions')
-                && ($request['model'] ?? '') === 'gpt-4o-mini';
+                && ($request['model'] ?? '') === 'gpt-6-luna'
+                && ($request['reasoning_effort'] ?? '') === 'none';
         });
 
         Http::assertSent(function ($request) {
@@ -154,7 +155,7 @@ class StoreVoiceWebhookTest extends TestCase
             'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
         ]);
 
-        $store = $this->readyStore('openai', 'gpt-4o-mini', 'gpt-4o-mini', 'sk-openai');
+        $store = $this->readyStore('openai', 'gpt-6-luna', 'gpt-6-luna', 'sk-openai');
 
         $this->postVoice($store, 180)->assertOk();
 

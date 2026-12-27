@@ -119,6 +119,30 @@ export type MerchantUser = {
   merchant?: Merchant | null
 }
 
+export type MerchantCustomerOrder = {
+  id: number
+  store_id: number
+  name?: string | null
+  email?: string | null
+  phone?: string | null
+  currency?: string | null
+  total: string
+  status: string
+  created_at?: string | null
+}
+
+export type MerchantCustomer = {
+  id: number
+  name?: string | null
+  email?: string | null
+  phone?: string | null
+  telegram_id?: number | null
+  telegram_username?: string | null
+  orders_count?: number
+  created_at?: string | null
+  orders?: MerchantCustomerOrder[]
+}
+
 export type SiteContent = Record<string, unknown>
 
 export type MerchantSite = {

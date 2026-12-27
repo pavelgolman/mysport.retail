@@ -10,7 +10,7 @@ enum AiProvider: string
     public function defaultModel(): string
     {
         return match ($this) {
-            self::OpenAi => 'gpt-4o-mini',
+            self::OpenAi => 'gpt-6-luna',
             self::Anthropic => 'claude-sonnet-5-6',
         };
     }
@@ -18,7 +18,7 @@ enum AiProvider: string
     public function defaultVoiceModel(): string
     {
         return match ($this) {
-            self::OpenAi => 'gpt-4o-mini',
+            self::OpenAi => 'gpt-6-luna',
             self::Anthropic => 'claude-haiku-5-5',
         };
     }
@@ -27,8 +27,14 @@ enum AiProvider: string
     {
         return match ($model) {
             'claude-sonnet-4-5', 'claude-sonnet-4-5-20250929' => 'claude-sonnet-5-6',
+            'gpt-4o-mini' => 'gpt-6-luna',
             default => $model,
         };
+    }
+
+    public static function needsChatCompletionsReasoningOff(string $model): bool
+    {
+        return str_starts_with(self::resolveModel($model), 'gpt-6');
     }
 
     /**

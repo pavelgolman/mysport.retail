@@ -30,7 +30,7 @@ class StoreAiWebhookTest extends TestCase
 
             return str_contains($request->url(), '/sendRichMessage')
                 && str_contains($html, 'консультант магазину')
-                && str_contains($html, 'Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.')
+                && str_contains($html, 'Пишіть сюди, надішліть голосове або до 3 фото — допоможу обрати товар, підкажу наявність, ціни та доставку.')
                 && str_contains($html, 'кнопку «Магазин» біля поля вводу тексту');
         });
     }
@@ -322,7 +322,8 @@ class StoreAiWebhookTest extends TestCase
         $store->merchant->aiSettings->forceFill([
             'enabled' => true,
             'provider' => 'openai',
-            'model' => 'gpt-4o-mini',
+            'model' => 'gpt-6-luna',
+            'voice_model' => 'gpt-6-luna',
             'api_key' => 'sk-test',
         ])->save();
 

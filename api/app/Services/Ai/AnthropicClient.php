@@ -122,6 +122,15 @@ class AnthropicClient implements LlmClient
                 continue;
             }
 
+            if ($role === 'user' && isset($message['images']) && is_array($message['images']) && $message['images'] !== []) {
+                $converted[] = [
+                    'role' => 'user',
+                    'content' => $this->anthropicImageContent((string) ($message['content'] ?? ''), $message['images']),
+                ];
+
+                continue;
+            }
+
             if ($role === 'assistant' && isset($message['content_blocks']) && is_array($message['content_blocks'])) {
                 $converted[] = [
                     'role' => 'assistant',
@@ -165,6 +174,47 @@ class AnthropicClient implements LlmClient
         }
 
         return $converted;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $images
+     * @return list<array<string, mixed>>
+     */
+    private function anthropicImageContent(string $text, array $images): array
+    {
+        $content = [];
+        $text = trim($text);
+
+        if ($text !== '') {
+            $content[] = [
+                'type' => 'text',
+                'text' => $text,
+            ];
+        }
+
+        foreach ($images as $image) {
+            if (! is_array($image)) {
+                continue;
+            }
+
+            $mediaType = (string) ($image['media_type'] ?? 'image/jpeg');
+            $data = (string) ($image['data'] ?? '');
+
+            if ($data === '') {
+                continue;
+            }
+
+            $content[] = [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => $mediaType,
+                    'data' => $data,
+                ],
+            ];
+        }
+
+        return $content;
     }
 
     private function errorMessage(mixed $message, string $fallback): string

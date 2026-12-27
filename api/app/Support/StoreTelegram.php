@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\MerchantAiSettings;
 use App\Models\Store;
+use App\Services\Ai\PhotoInput;
 use App\Services\Ai\StoreSalesAgent;
 use App\Services\Ai\VoiceInput;
 use Illuminate\Http\Client\Response;
@@ -84,8 +85,10 @@ class StoreTelegram
         }
 
         $chatId = (int) $chatId;
-        $text = trim((string) data_get($update, 'message.text', ''));
-        $voice = data_get($update, 'message.voice') ?? data_get($update, 'message.audio');
+        $message = is_array($update['message'] ?? null) ? $update['message'] : [];
+        $text = trim((string) ($message['text'] ?? $message['caption'] ?? ''));
+        $voice = $message['voice'] ?? $message['audio'] ?? null;
+        $photos = app(PhotoInput::class)->filesFromMessage($message);
         $settings = self::aiSettings($store);
 
         if (! $settings instanceof MerchantAiSettings || ! $settings->isReady()) {
@@ -94,14 +97,30 @@ class StoreTelegram
             return;
         }
 
-        if ($text === '' && ! is_array($voice)) {
-            self::sendMessage($store, $chatId, 'Надішліть текст або голосове повідомлення — підкажу по товарах і допоможу обрати.');
+        if ($text === '' && ! is_array($voice) && $photos === []) {
+            self::sendMessage($store, $chatId, 'Надішліть текст, голосове або до 3 фото — підкажу по товарах і допоможу обрати.');
 
             return;
         }
 
         if (in_array(mb_strtolower($text), ['/start', '/help'], true)) {
             self::sendMessage($store, $chatId, self::aiWelcome($store));
+
+            return;
+        }
+
+        $groupId = $message['media_group_id'] ?? null;
+
+        if ($photos !== [] && is_string($groupId) && $groupId !== '') {
+            if (! StorePhotoAlbum::remember($store->id, $chatId, $groupId, $photos, $text)) {
+                self::sendMessage($store, $chatId, self::photoLimitMessage());
+            }
+
+            return;
+        }
+
+        if ($photos !== []) {
+            self::answerPhotos($store, $chatId, $photos, $text);
 
             return;
         }
@@ -129,8 +148,69 @@ class StoreTelegram
             }
         }
 
+        self::answerText($store, $settings, $chatId, $text);
+    }
+
+    /**
+     * @param  list<array{file_id: string, mime: string}>  $files
+     */
+    public static function answerPhotos(Store $store, int $chatId, array $files, string $caption = ''): void
+    {
+        $settings = self::aiSettings($store);
+
+        if (! $settings instanceof MerchantAiSettings || ! $settings->isReady()) {
+            self::sendMessage($store, $chatId, self::WELCOME);
+
+            return;
+        }
+
+        $limit = max(1, (int) config('ai.photo_limit', 3));
+        $extra = count($files) > $limit;
+        $files = array_slice($files, 0, $limit);
+
+        if ($extra) {
+            self::sendMessage($store, $chatId, self::photoLimitMessage());
+        }
+
+        self::sendChatAction($store, $chatId);
+
         try {
-            $reply = app(StoreSalesAgent::class)->reply($store, $settings, $chatId, $text);
+            $images = app(PhotoInput::class)->download($store, $files);
+        } catch (\Throwable $exception) {
+            Log::warning('Store photo input failed.', [
+                'store_id' => $store->id,
+                'message' => $exception->getMessage(),
+            ]);
+            self::sendMessage($store, $chatId, 'Не вдалося відкрити фото. Надішліть його ще раз або опишіть тканину текстом.');
+
+            return;
+        }
+
+        $userText = $caption !== ''
+            ? $caption
+            : 'Клієнт надіслав фото тканини. Підбери схожі товари з каталогу.';
+
+        self::answerText($store, $settings, $chatId, $userText, $images, $caption);
+    }
+
+    public static function photoLimitMessage(): string
+    {
+        return 'Можна надіслати до 3 фото за раз. Я переглянув лише перші 3.';
+    }
+
+    /**
+     * @param  list<array{media_type: string, data: string}>  $images
+     */
+    private static function answerText(
+        Store $store,
+        MerchantAiSettings $settings,
+        int $chatId,
+        string $text,
+        array $images = [],
+        ?string $searchFallback = null,
+    ): void {
+        try {
+            $reply = app(StoreSalesAgent::class)->reply($store, $settings, $chatId, $text, $images, $searchFallback);
         } catch (\Throwable $exception) {
             Log::warning('Store AI reply failed.', [
                 'store_id' => $store->id,
@@ -176,7 +256,7 @@ class StoreTelegram
     private static function aiWelcome(Store $store): string
     {
         return 'Вітаю! Я консультант магазину '.$store->name.".\n\n"
-            .'Пишіть сюди або надішліть голосове — допоможу обрати товар, підкажу наявність, ціни та доставку.'."\n"
+            .'Пишіть сюди, надішліть голосове або до 3 фото — допоможу обрати товар, підкажу наявність, ціни та доставку.'."\n"
             .'Або відкрийте каталог самі: натисніть кнопку «Магазин» біля поля вводу тексту.';
     }
 

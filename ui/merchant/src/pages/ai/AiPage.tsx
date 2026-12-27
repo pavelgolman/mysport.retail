@@ -21,12 +21,12 @@ import type { AiProvider, MerchantAiSettings } from '../../types.ts'
 import { useGetAiQuery, useIndexAiMutation, useUpdateAiMutation } from './api.ts'
 
 const DEFAULT_MODELS: Record<AiProvider, string> = {
-  openai: 'gpt-4o-mini',
+  openai: 'gpt-6-luna',
   anthropic: 'claude-sonnet-5-6',
 }
 
 const DEFAULT_VOICE_MODELS: Record<AiProvider, string> = {
-  openai: 'gpt-4o-mini',
+  openai: 'gpt-6-luna',
   anthropic: 'claude-haiku-5-5',
 }
 

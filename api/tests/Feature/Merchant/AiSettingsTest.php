@@ -30,8 +30,8 @@ class AiSettingsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('enabled', false)
             ->assertJsonPath('provider', 'openai')
-            ->assertJsonPath('model', 'gpt-4o-mini')
-            ->assertJsonPath('voice_model', 'gpt-4o-mini')
+            ->assertJsonPath('model', 'gpt-6-luna')
+            ->assertJsonPath('voice_model', 'gpt-6-luna')
             ->assertJsonPath('api_key_set', false)
             ->assertJsonMissingPath('api_key');
     }
@@ -62,6 +62,39 @@ class AiSettingsTest extends TestCase
 
         $settings = MerchantAiSettings::query()->find($merchant->id);
         $this->assertSame('sk-ant-secret', $settings?->api_key);
+    }
+
+    public function test_legacy_openai_mini_model_is_replaced_on_read_and_save(): void
+    {
+        [$token, $merchant] = $this->merchantAuth();
+        $merchant->aiSettings->forceFill([
+            'enabled' => true,
+            'provider' => 'openai',
+            'model' => 'gpt-4o-mini',
+            'voice_model' => 'gpt-4o-mini',
+            'api_key' => 'sk-openai',
+        ])->save();
+
+        $this->withToken($token)
+            ->getJson('/api/merchant/ai')
+            ->assertOk()
+            ->assertJsonPath('model', 'gpt-6-luna')
+            ->assertJsonPath('voice_model', 'gpt-6-luna');
+
+        $this->withToken($token)
+            ->putJson('/api/merchant/ai', [
+                'enabled' => true,
+                'provider' => 'openai',
+                'model' => 'gpt-4o-mini',
+                'voice_model' => 'gpt-4o-mini',
+            ])
+            ->assertOk()
+            ->assertJsonPath('model', 'gpt-6-luna')
+            ->assertJsonPath('voice_model', 'gpt-6-luna');
+
+        $settings = $merchant->aiSettings()->first();
+        $this->assertSame('gpt-6-luna', $settings?->model);
+        $this->assertSame('gpt-6-luna', $settings?->voice_model);
     }
 
     public function test_retired_claude_model_is_replaced_on_read_and_save(): void

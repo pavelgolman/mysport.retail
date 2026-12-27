@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Enums\AiProvider;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -19,13 +20,18 @@ class OpenAiClient implements LlmClient
      */
     public function complete(string $system, array $messages, array $tools): array
     {
+        $model = AiProvider::resolveModel($this->model);
         $payload = [
-            'model' => $this->model,
+            'model' => $model,
             'messages' => array_merge(
                 [['role' => 'system', 'content' => $system]],
                 $this->toOpenAiMessages($messages),
             ),
         ];
+
+        if (AiProvider::needsChatCompletionsReasoningOff($model)) {
+            $payload['reasoning_effort'] = 'none';
+        }
 
         if ($tools !== []) {
             $payload['tools'] = array_map(fn (array $tool): array => [
@@ -39,7 +45,7 @@ class OpenAiClient implements LlmClient
         }
 
         $response = Http::withToken($this->apiKey)
-            ->timeout(60)
+            ->timeout(90)
             ->acceptJson()
             ->asJson()
             ->post('https://api.openai.com/v1/chat/completions', $payload);
@@ -136,6 +142,15 @@ class OpenAiClient implements LlmClient
                 continue;
             }
 
+            if ($role === 'user' && isset($message['images']) && is_array($message['images']) && $message['images'] !== []) {
+                $converted[] = [
+                    'role' => 'user',
+                    'content' => $this->openAiImageContent((string) ($message['content'] ?? ''), $message['images']),
+                ];
+
+                continue;
+            }
+
             if ($role === 'assistant' && isset($message['tool_calls'])) {
                 $converted[] = [
                     'role' => 'assistant',
@@ -160,6 +175,45 @@ class OpenAiClient implements LlmClient
         }
 
         return $converted;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $images
+     * @return list<array<string, mixed>>
+     */
+    private function openAiImageContent(string $text, array $images): array
+    {
+        $content = [];
+        $text = trim($text);
+
+        if ($text !== '') {
+            $content[] = [
+                'type' => 'text',
+                'text' => $text,
+            ];
+        }
+
+        foreach ($images as $image) {
+            if (! is_array($image)) {
+                continue;
+            }
+
+            $mediaType = (string) ($image['media_type'] ?? 'image/jpeg');
+            $data = (string) ($image['data'] ?? '');
+
+            if ($data === '') {
+                continue;
+            }
+
+            $content[] = [
+                'type' => 'image_url',
+                'image_url' => [
+                    'url' => 'data:'.$mediaType.';base64,'.$data,
+                ],
+            ];
+        }
+
+        return $content;
     }
 
     private function errorMessage(mixed $message, string $fallback): string
